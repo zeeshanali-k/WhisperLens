@@ -25,3 +25,9 @@ def extract_audio(video_path: str, output_path: str) -> str | None:
     if result.returncode != 0:
         raise RuntimeError(f"ffmpeg failed on {video_path}: {result.stderr}")
     return output_path
+
+def split_audio_segment(audio_path: str, start_sec: float, end_sec: float, output_path: str):
+    subprocess.run([
+        "ffmpeg", "-y", "-ss", str(start_sec), "-i", audio_path,
+        "-t", str(end_sec - start_sec), "-c:a", "libopus", "-b:a", "32k", output_path
+    ], capture_output=True, text=True, timeout=60)
