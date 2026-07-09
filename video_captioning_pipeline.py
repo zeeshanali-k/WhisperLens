@@ -1,15 +1,9 @@
-
-import sys
 import csv
-
-from numpy import clip
-from pandas import DataFrame
-
 from audio_extraction import extract_audio,split_audio_segment
 from video import Video
 import os
 from scenedetect import detect, AdaptiveDetector, split_video_ffmpeg,save_images,write_scene_list
-from scenedetect import open_video, SceneManager, AdaptiveDetector
+from scenedetect import open_video, SceneManager, AdaptiveDetector, StatsManager
 from scenedetect.scene_manager import save_images, write_scene_list
 
 PROCESSING_OUTPUT_DIR_SUFFIX = "_scenes"
@@ -45,6 +39,7 @@ def process(video):
     if audio_path:
         clip_audio(audio_path,video_output_dir, scene_list)
     
+    
 
 def clip_audio(audio_path,video_out_path, scene_list):
 
@@ -69,8 +64,12 @@ def process_video(video_path,video_output_dir):
     
     # -- detect-adaptive --
     video = open_video(video_path)
-    scene_manager = SceneManager()
-    scene_manager.add_detector(AdaptiveDetector())
+    stat_manager = StatsManager()
+    scene_manager = SceneManager(stat_manager)
+    scene_manager.add_detector(AdaptiveDetector(adaptive_threshold=6,
+                                                 min_scene_len = "2s",
+                                                 min_content_val=20,
+                                                 window_width=5))
     scene_manager.detect_scenes(video, show_progress=True)
     scene_list = scene_manager.get_scene_list(start_in_scene=True)
 
@@ -78,12 +77,15 @@ def process_video(video_path,video_output_dir):
     # -- list-scenes --
     with open(f"{video_output_dir}/scenes_list.csv", "w") as f:
         write_scene_list(f, scene_list)
-
+    
+    with open(f"{video_output_dir}/scene_stats_list.csv", "w") as f:
+        stat_manager.save_to_csv(f)
+    
     # -- save-images --
     image_filenames = save_images(
         scene_list,
         video,
-        num_images = 3,       # matches the CLI default you just saw in action
+        num_images = 2,       # matches the CLI default you just saw in action
         output_dir = video_output_dir,
         show_progress = True,
     )
