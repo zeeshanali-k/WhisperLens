@@ -4,6 +4,7 @@ from scenedetect import open_video, SceneManager, AdaptiveDetector, StatsManager
 from scenedetect.scene_manager import save_images, write_scene_list
 
 from audio_extraction import extract_audio, clip_audio_for_scenes
+from pipeline_log import PipelineLogger
 from video import (
     Video,
     read_scene_list,
@@ -27,11 +28,16 @@ BLACK_FRAME_THRESHOLD = 10.0
 
 
 def load_videos_and_start():
-    vids = load_vids()
-    for v in vids:
-        print(f"Processing {v.title}...")
-        caption = process(v)
-        print(caption)
+    logger = PipelineLogger()
+    logger.start_pipeline()
+    try:
+        vids = load_vids()
+        for v in vids:
+            print(f"Processing {v.title}...")
+            caption = process(v, logger)
+            print(caption)
+    finally:
+        logger.end_pipeline()
 
 
 def load_vids():
@@ -42,26 +48,53 @@ def load_vids():
     return []
 
 
-def process(video):
+def process(video, logger: PipelineLogger):
+    logger.start_video(video.path, video.title)
     try:
-        audio_path = extract_audio(video.path, video.path.replace(".mp4", ".ogg"))
-    except RuntimeError as e:
-        audio_path = None
-        print(f"Skipping {video.path}: {e}")
+        audio_output_path = video.path.replace(".mp4", ".ogg")
+        logger.start_action("extract_audio", {"audio_output_path": audio_output_path})
+        try:
+            audio_path = extract_audio(video.path, audio_output_path)
+            logger.end_action({"success": True, "audio_path": audio_path})
+        except RuntimeError as e:
+            audio_path = None
+            logger.end_action({"success": False, "error": str(e)})
+            print(f"Skipping {video.path}: {e}")
 
-    video_output_dir = f"{video.path[:-len('.mp4')]}{PROCESSING_OUTPUT_DIR_SUFFIX}"
-    process_video(video.path, video_output_dir)
+        video_output_dir = f"{video.path[:-len('.mp4')]}{PROCESSING_OUTPUT_DIR_SUFFIX}"
 
-    scene_list = read_scene_list(f"{video_output_dir}/scenes_list.csv")
-    print(f"Scene list for {video.path}: {scene_list}")
-    if audio_path:
-        clip_audio_for_scenes(audio_path, video_output_dir, scene_list)
+        logger.start_action("process_video", {"video_output_dir": video_output_dir})
+        try:
+            scene_counts = process_video(video.path, video_output_dir)
+            logger.end_action({"success": True, **scene_counts})
+        except Exception as e:
+            logger.end_action({"success": False, "error": str(e)})
+            raise
+
+        logger.start_action("read_scene_list", {"csv_path": f"{video_output_dir}/scenes_list.csv"})
+        scene_list = read_scene_list(f"{video_output_dir}/scenes_list.csv")
+        logger.end_action({"num_scenes": len(scene_list)})
+        print(f"Scene list for {video.path}: {scene_list}")
+
+        if audio_path:
+            logger.start_action(
+                "clip_audio_for_scenes",
+                {"audio_dir": os.path.join(video_output_dir, "clipped_audio")},
+            )
+            try:
+                clip_result = clip_audio_for_scenes(audio_path, video_output_dir, scene_list)
+                logger.end_action({"success": True, **clip_result})
+            except Exception as e:
+                logger.end_action({"success": False, "error": str(e)})
+                raise
+    finally:
+        logger.end_video()
 
 
 def process_video(video_path, video_output_dir):
     video = open_video(video_path)
-    stat_manager = StatsManager()
-    scene_manager = SceneManager(stat_manager)
+    # stat_manager = StatsManager()
+    scene_manager = SceneManager()
     scene_manager.add_detector(
         AdaptiveDetector(
             adaptive_threshold=ADAPTIVE_THRESHOLD,
@@ -93,6 +126,7 @@ def process_video(video_path, video_output_dir):
 
     # Remove all-black scenes and merge their time ranges into neighbors.
     black_scenes = find_black_scenes(image_filenames, threshold=BLACK_FRAME_THRESHOLD)
+    removed_black_count = len(black_scenes)
     if black_scenes:
         # Convert integer image_filenames keys to scene tuples for merging.
         black_scenes = [
@@ -114,11 +148,17 @@ def process_video(video_path, video_output_dir):
         write_scene_list(f, scene_list)
 
     # Save detector stats for debugging.
-    with open(f"{video_output_dir}/scene_stats_list.csv", "w") as f:
-        stat_manager.save_to_csv(f)
+    # with open(f"{video_output_dir}/scene_stats_list.csv", "w") as f:
+    #     stat_manager.save_to_csv(f)
 
     # Rename original images to match the final scene numbering and delete
     # images that belonged to removed scenes. We do not re-save images here
     # because re-saving merged scenes can pick up the black frames we just
     # removed, putting black images back into the output directory.
     rename_final_scene_images(image_filenames, original_scene_list, scene_list, video_output_dir)
+
+    return {
+        "original_scene_count": original_count,
+        "final_scene_count": final_count,
+        "removed_black_scenes": removed_black_count,
+    }
