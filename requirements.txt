@@ -1,1 +1,4 @@
 scenedetect
+torch
+torchaudio
+faster-whisper
