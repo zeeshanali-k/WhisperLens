@@ -1,18 +1,23 @@
 import glob
 import json
 import os
+import shutil
 import subprocess
 
 from faster_whisper import WhisperModel
 
-model_size = "large-v3"
+model_size = os.getenv("WHISPER_MODEL_SIZE", "large-v3")
 
+# Use the ffmpeg binary found on PATH (works in Docker and in a venv where
+# venv/bin is on PATH). Falls back to the old hard-coded path for backward
+# compatibility only when no system ffmpeg is available.
+FFMPEG_PATH = shutil.which("ffmpeg") or "venv/bin/ffmpeg"
 
 
 def has_audio_track(video_path: str) -> bool:
     """Check if a video file contains at least one audio stream."""
     result = subprocess.run(
-        ["venv/bin/ffmpeg", "-hide_banner", "-i", video_path],
+        [FFMPEG_PATH, "-hide_banner", "-i", video_path],
         capture_output=True, text=True, timeout=30,
     )
     # FFmpeg exits with an error when no output is specified, but it still
@@ -27,7 +32,7 @@ def extract_audio(video_path: str, output_path: str) -> str | None:
     if not has_audio_track(video_path):
         return None
     result = subprocess.run(
-        ["venv/bin/ffmpeg", "-y", "-i", video_path, "-vn", "-ac", "1", "-ar", "16000",
+        [FFMPEG_PATH, "-y", "-i", video_path, "-vn", "-ac", "1", "-ar", "16000",
          "-c:a", "libopus", "-b:a", "32k", output_path],
         capture_output=True, text=True, timeout=120,
     )
@@ -38,7 +43,7 @@ def extract_audio(video_path: str, output_path: str) -> str | None:
 
 def split_audio_segment(audio_path: str, start_sec: float, end_sec: float, output_path: str):
     subprocess.run([
-        "venv/bin/ffmpeg", "-y", "-ss", str(start_sec), "-i", audio_path,
+        FFMPEG_PATH, "-y", "-ss", str(start_sec), "-i", audio_path,
         "-t", str(end_sec - start_sec), "-c:a", "libopus", "-b:a", "32k", output_path
     ], capture_output=True, text=True, timeout=60)
 

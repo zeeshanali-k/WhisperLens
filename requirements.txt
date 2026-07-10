@@ -2,3 +2,7 @@ scenedetect
 torch
 torchaudio
 faster-whisper
+openai
+python-dotenv
+requests
+Pillow
