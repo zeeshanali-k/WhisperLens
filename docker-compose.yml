@@ -1,0 +1,26 @@
+services:
+  video-captioning:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Change the model tag here or at build time.
+        OLLAMA_MODEL: gemma4:e2b
+        WHISPER_MODEL_SIZE: large-v3
+    image: video-captioning:latest
+    platform: linux/amd64
+    volumes:
+      # Mount a local input directory containing tasks.json.
+      - ./input:/input
+      # Mount a local output directory where results.json will be written.
+      - ./output:/output
+    environment:
+      # Override any pipeline/VLM setting at runtime if needed.
+      - VLM_PROVIDER=ollama
+      - OLLAMA_BASE_URL=http://localhost:11434
+      - OLLAMA_MODEL=gemma4:e2b
+      - VLM_MAX_IMAGE_SIZE=512
+      - TASKS_PATH=/input/tasks.json
+      - RESULTS_PATH=/output/results.json
+    # 10 minutes matches the hackathon runtime limit.
+    command: []

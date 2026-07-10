@@ -1,0 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchaudio
+scenedetect
+faster-whisper
+openai
+python-dotenv
+requests
+Pillow
