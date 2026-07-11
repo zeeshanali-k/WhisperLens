@@ -362,13 +362,14 @@ docker buildx build \
   --platform linux/amd64 \
   --tag your-registry/video-captioning:latest \
   --build-context ollama=/Volumes/Lexar/AI/Ollama \
+  --build-context ollamabin=/path/to/ollama-linux-amd64.tar.zst \
   --build-context whispercpp=/path/to/ggml/models \
-  --build-arg OLLAMA_MODEL=gemma4:e2b \
+  --build-arg OLLAMA_MODEL=qwen3-vl:8b \
   --build-arg WHISPER_CPP_MODEL=ggml-base.bin \
   --push .
 ```
 
-The `whispercpp` build context should contain the GGML model file specified by `WHISPER_CPP_MODEL` (e.g. `ggml-base.bin`). If the file is not vendored, the build will try to download it from Hugging Face.
+The `ollamabin` build context should point to the directory containing `ollama-linux-amd64.tar.zst`. The `whispercpp` build context should contain the GGML model file specified by `WHISPER_CPP_MODEL`. Large vendored files are mounted from separate build contexts so they do not bloat the final image layer.
 
 ### GPU passthrough
 

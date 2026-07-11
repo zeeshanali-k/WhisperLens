@@ -1,3 +1,4 @@
+.git/
 sample_videos/
 venv/
 __pycache__/
@@ -5,7 +6,6 @@ __pycache__/
 *.pyo
 *.pyd
 .Python
-.git/
 .gitignore
 .env
 .env.local
@@ -24,5 +24,8 @@ docker-compose.yml
 !.dockerignore
 README.md
 *.md
-# Do not ignore the vendored Ollama archive; the Dockerfile copies it.
-!ollama-linux-amd64.tar.zst
+# Large vendored artifacts are mounted via separate build contexts, not copied.
+ollama-linux-amd64.tar.zst
+ggml-*.bin
+# PDF guide is not needed at runtime.
+Participant Guide_ AMD Developer Hackathon (ACT II).pdf

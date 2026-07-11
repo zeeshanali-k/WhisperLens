@@ -12,7 +12,12 @@ set -e
 AUTO_RUN_PIPELINE="${AUTO_RUN_PIPELINE:-0}"
 
 echo "Starting Ollama server..."
-ollama serve &
+OLLAMA_BIN="/usr/local/bin/ollama"
+if [ ! -x "$OLLAMA_BIN" ]; then
+    echo "ERROR: Ollama binary not found at $OLLAMA_BIN" >&2
+    exit 1
+fi
+"$OLLAMA_BIN" serve &
 SERVE_PID=$!
 
 cleanup() {
@@ -39,7 +44,7 @@ fi
 # Ensure the requested model is available. If it was baked into the image this is a no-op.
 if [ -n "$OLLAMA_MODEL" ]; then
     echo "Ensuring Ollama model '$OLLAMA_MODEL' is available..."
-    ollama pull "$OLLAMA_MODEL" || true
+    "$OLLAMA_BIN" pull "$OLLAMA_MODEL" || true
 fi
 
 # If a command was explicitly passed to docker run, execute it instead of the default behavior.

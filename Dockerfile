@@ -12,7 +12,9 @@
 #     --platform linux/amd64 \
 #     --tag your-image:latest \
 #     --build-context ollama=/Volumes/Lexar/AI/Ollama \
+#     --build-context ollamabin=/path/to/ollama-linux-amd64.tar.zst \
 #     --build-context whispercpp=/path/to/ggml/models \
+#     --build-arg OLLAMA_MODEL=qwen3-vl:8b \
 #     --build-arg WHISPER_CPP_MODEL=ggml-base.bin \
 #     --push .
 #
@@ -39,7 +41,7 @@ FROM python:3.11-slim-bookworm
 
 # Ollama model to bake into the image. Override at build time, e.g.:
 #   --build-arg OLLAMA_MODEL=gemma4:e4b
-ARG OLLAMA_MODEL=moondream:latest
+ARG OLLAMA_MODEL=qwen3-vl:8b
 ENV OLLAMA_MODEL=${OLLAMA_MODEL}
 
 # Whisper ASR model file. Use a smaller GGML model (e.g. ggml-tiny.bin) to shrink the image.
@@ -50,7 +52,7 @@ ENV WHISPER_CPP_MODEL=${WHISPER_CPP_MODEL}
 ENV WHISPER_CPP_BINDING=auto
 
 # Default to setup-only mode. Set AUTO_RUN_PIPELINE=1 to run the pipeline on startup.
-ARG AUTO_RUN_PIPELINE=0
+ARG AUTO_RUN_PIPELINE=1
 ENV AUTO_RUN_PIPELINE=${AUTO_RUN_PIPELINE}
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -65,13 +67,22 @@ ENV RESULTS_PATH=/output/results.json
 ENV VLM_PROVIDER=ollama
 ENV OLLAMA_BASE_URL=http://localhost:11434
 
-# Install Ollama from a vendored archive placed in the repository root.
-# Download it first on the host with:
+# Install zstd early so we can extract the vendored Ollama archive. It is kept
+# installed because it is tiny and useful; other build-only packages are removed
+# in the combined step below.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends zstd && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install Ollama from a vendored archive supplied via a separate build context.
+# The archive is mounted, not copied into the main build context, so it does not
+# bloat the final image layer.
+# Download the archive first on the host with:
 #   curl -L -o ollama-linux-amd64.tar.zst https://ollama.com/download/ollama-linux-amd64.tar.zst
-COPY ollama-linux-amd64.tar.zst /tmp/ollama-linux-amd64.tar.zst
-RUN tar --zstd -xvf /tmp/ollama-linux-amd64.tar.zst -C /usr/local && \
-    rm /tmp/ollama-linux-amd64.tar.zst && \
-    rm -rf /usr/local/lib/ollama/cuda* 2>/dev/null || true
+RUN --mount=type=bind,from=ollamabin,target=/ollamabin \
+    tar --zstd -xvf /ollamabin/ollama-linux-amd64.tar.zst -C /usr/local && \
+    rm -rf /usr/local/lib/ollama/cuda* 2>/dev/null || true && \
+    ls -la /usr/local/bin/ollama
 
 # Copy the install helpers early so they are available for vendored model installation.
 COPY docker/install_ollama_model.sh /tmp/install_ollama_model.sh
@@ -82,29 +93,26 @@ WORKDIR /app
 # Copy requirements before installing so pip can find them.
 COPY requirements.txt requirements-docker.txt ./
 
-# Install system dependencies and Python packages in one layer, then remove
+# Install runtime dependencies and Python packages in one layer, then remove
 # build-only packages so they don't bloat the final image.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        ffmpeg \
-        curl \
-        ca-certificates \
-        cmake \
-        build-essential \
-        zstd \
-        && \
+    ffmpeg \
+    curl \
+    ca-certificates \
+    cmake \
+    build-essential \
+    && \
     pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements-docker.txt && \
     rm -rf /root/.cache/pip && \
-    apt-get purge -y cmake build-essential zstd && \
+    apt-get purge -y cmake build-essential && \
     apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
-# Copy application code so the vendored-model scripts and fallback downloader can
-# use it. Then remove the vendored Ollama archive that .dockerignore keeps in the
-# build context; it was already extracted above and must not linger in /app.
+# Copy application code. Large vendored files (Ollama archive, GGML models) are
+# excluded via .dockerignore because they are mounted from separate build contexts.
 COPY . /app/
-RUN rm -f /app/ollama-linux-amd64.tar.zst
 
 # Vendored model directories on the host, exposed via BuildKit build contexts.
 # Usage:
