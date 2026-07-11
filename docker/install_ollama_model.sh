@@ -51,6 +51,9 @@ MANIFEST_REL=$(normalize_model_tag "$MODEL")
 SRC_MANIFEST="${HOST_OLLAMA_DIR}/manifests/${MANIFEST_REL}"
 DEST_MANIFEST="${DEST_DIR}/manifests/${MANIFEST_REL}"
 
+# Export variables used by the Python blob-copy helper below.
+export HOST_OLLAMA_DIR DEST_DIR SRC_MANIFEST
+
 if [ ! -f "$SRC_MANIFEST" ]; then
     echo "ERROR: Manifest not found for model '$MODEL': $SRC_MANIFEST"
     echo "Available manifests under ${HOST_OLLAMA_DIR}/manifests:"

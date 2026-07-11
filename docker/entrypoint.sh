@@ -50,7 +50,6 @@ fi
 
 if [ "$AUTO_RUN_PIPELINE" = "1" ]; then
     echo "Running video captioning pipeline..."
-    /app/docker/install_torch.sh || true
     python /app/main.py
     echo "Pipeline finished. Results written to ${RESULTS_PATH:-/output/results.json}"
 else

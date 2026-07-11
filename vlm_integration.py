@@ -65,6 +65,13 @@ SCENE_SUMMARY_SYSTEM_PROMPT = (
     "describe only what is visible."
 )
 
+SCENE_AUDIO_CONTEXT_PROMPT = (
+    "The audio transcription is split into timestamped utterances. "
+    "Utterances at different times may be spoken by different people. "
+    "Use the timestamps to understand the flow of dialogue, but do not assume "
+    "all utterances are from the same speaker."
+)
+
 CAPTION_SYSTEM_PROMPT = (
     "You are a creative video captioning assistant. You are given a sequence of scene "
     "summaries from ONE video. Write ONE single caption for the ENTIRE video in each "
@@ -230,19 +237,64 @@ def create_vlm_client(
 # Prompt builders
 # ---------------------------------------------------------------------------
 
+def _format_timestamp(seconds: float | None) -> str:
+    """Format seconds as MM:SS.mmm or HH:MM:SS.mmm."""
+    if seconds is None:
+        return "??:??"
+    seconds = max(0.0, float(seconds))
+    millis = int((seconds % 1) * 1000)
+    total_seconds = int(seconds)
+    hrs = total_seconds // 3600
+    mins = (total_seconds % 3600) // 60
+    secs = total_seconds % 60
+    if hrs > 0:
+        return f"{hrs}:{mins:02d}:{secs:02d}.{millis:03d}"
+    return f"{mins:02d}:{secs:02d}.{millis:03d}"
+
+
+def _format_transcription(scene: dict[str, Any]) -> str:
+    """Return a VLM-friendly transcript representation for a scene.
+
+    Prefer the structured ``transcription_segments`` list so the VLM can see
+    timestamped utterances. Fall back to the flat ``transcription`` string for
+    backward compatibility with older scenes_data.json files.
+    """
+    segments = scene.get("transcription_segments") or []
+    if segments:
+        lines = []
+        for segment in segments:
+            text = segment.get("text", "").strip()
+            if not text:
+                continue
+            start = segment.get("start")
+            end = segment.get("end")
+            lines.append(f"[{_format_timestamp(start)} - {_format_timestamp(end)}] {text}")
+        if lines:
+            return "\n".join(lines)
+
+    transcript = scene.get("transcription", "").strip()
+    if transcript:
+        return transcript
+    return "[No audio transcription available for this scene.]"
+
+
 def build_scene_summary_prompt(scene: dict[str, Any]) -> str:
     """Build the user-text portion of a per-scene summary request."""
     start = scene.get("start_timecode", "")
     end = scene.get("end_timecode", "")
-    transcript = scene.get("transcription", "").strip()
-    if not transcript:
-        transcript = "[No audio transcription available for this scene.]"
+    transcript = _format_transcription(scene)
+    has_segments = bool(scene.get("transcription_segments"))
 
-    return (
-        f"Scene time: {start} - {end}\n"
-        f"Audio transcription: {transcript}\n\n"
+    prompt = f"Scene time: {start} - {end}\n"
+    if has_segments:
+        prompt += f"Audio transcription (timestamped utterances):\n{transcript}\n\n"
+    else:
+        prompt += f"Audio transcription: {transcript}\n\n"
+    prompt += (
+        f"{SCENE_AUDIO_CONTEXT_PROMPT}\n\n"
         "Provide a concise summary of this scene."
     )
+    return prompt
 
 
 def build_caption_prompt(scene_summaries: list[str], styles: list[str]) -> str:

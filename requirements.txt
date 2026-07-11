@@ -1,7 +1,5 @@
 scenedetect
-torch
-torchaudio
-openai-whisper
+pywhispercpp
 openai
 python-dotenv
 requests

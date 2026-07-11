@@ -13,6 +13,7 @@ Track 2 submission for the AMD Developer Hackathon (ACT II): a containerized vid
 - [Modular Testing](#modular-testing)
   - [Test only the VLM step](#test-only-the-vlm-step)
   - [Test only scene detection / ASR](#test-only-scene-detection--asr)
+  - [Test whisper.cpp ASR independently](#test-whispercpp-asr-independently)
   - [Mock / dry-run tests](#mock--dry-run-tests)
 - [Docker Submission](#docker-submission)
 - [Notes and Gotchas](#notes-and-gotchas)
@@ -23,7 +24,7 @@ Track 2 submission for the AMD Developer Hackathon (ACT II): a containerized vid
 |-----------|----------------|---------|
 | Scene detection | [PySceneDetect](https://www.scenedetect.com/) (`scenedetect`) | Detect scene boundaries in video |
 | Audio extraction / clipping | [FFmpeg](https://ffmpeg.org/) | Extract and clip audio per scene |
-| Speech-to-text | [openai-whisper](https://github.com/openai/whisper) | Transcribe audio clips |
+| Speech-to-text | [whisper.cpp](https://github.com/ggerganov/whisper.cpp) via `pywhispercpp` or CLI | Transcribe audio clips |
 | Vision-Language Model | Ollama local model (default `gemma4:e2b`) or Fireworks AI OpenAI-compatible API | Summarize scenes from frames + transcript, generate styled captions |
 | Image preprocessing | Pillow | Resize + base64 encode frames before sending to VLM |
 | HTTP client | `requests` | Ollama `/api/chat` endpoint |
@@ -58,7 +59,7 @@ Track 2 submission for the AMD Developer Hackathon (ACT II): a containerized vid
        ▼
 ┌─────────────────┐
 │  Transcribe     │
-│  (openai-whisper│
+│  (whisper.cpp   │
 │  → scenes_data) │
 └─────────────────┘
        │
@@ -81,11 +82,13 @@ Track 2 submission for the AMD Developer Hackathon (ACT II): a containerized vid
 
 ```
 .
-├── audio_extraction.py          # Audio extraction, clipping, and OpenAI Whisper ASR
+├── audio_extraction.py          # Audio extraction, clipping, and whisper.cpp ASR
+├── whisper_cpp_asr.py           # whisper.cpp ASR backend wrapper
+├── test_whisper_cpp_asr.py      # Standalone whisper.cpp ASR test script
 ├── main.py                      # Full orchestration entry point
 ├── pipeline_log.py              # JSON timing/logger utility
-├── requirements.txt             # Local Python dependencies
-├── requirements-docker.txt      # PyTorch-agnostic Docker dependencies
+├── requirements.txt             # Local Python dependencies (includes whisper.cpp)
+├── requirements-docker.txt      # Docker Python dependencies (includes whisper.cpp, no PyTorch)
 ├── sample_videos/               # Local test videos (gitignored)
 ├── video.py                     # Scene cleanup helpers (black frames, short scenes)
 ├── video_captioning_pipeline.py # Scene detection pipeline
@@ -128,9 +131,28 @@ All configuration is via environment variables (or `.env`):
 | `FIREWORKS_BASE_URL` | `https://api.fireworks.ai/inference/v1` | Fireworks endpoint |
 | `FIREWORKS_MODEL` | `accounts/fireworks/models/gemma3-4b-it` | Fireworks model path |
 | `VLM_MAX_IMAGE_SIZE` | `512` | Longest edge for frames sent to VLM |
-| `WHISPER_MODEL_SIZE` | `large-v3` | Whisper ASR model |
+| `WHISPER_CPP_MODEL` | `base` | whisper.cpp GGML model file or built-in name |
+| `WHISPER_CPP_BINDING` | `auto` | `auto`, `pywhispercpp`, `whisper-cpp-python`, or `cli` |
+| `WHISPER_CPP_BIN` | — | Path to `whisper-cli`/`main` binary (required for `cli` binding) |
+| `WHISPER_CPP_LANGUAGE` | `auto` | Language hint for whisper.cpp |
 | `TASKS_PATH` | `input/tasks.json` | Hackathon tasks file |
 | `RESULTS_PATH` | `output/results.json` | Output captions file |
+| `AUTO_RUN_PIPELINE` | `0` | Set to `1` to run the pipeline automatically on container start |
+
+The pipeline expects `TASKS_PATH` to point to a `tasks.json` file like this:
+
+```json
+[
+  {
+    "task_id": "v1",
+    "video_url": "https://storage.example.com/clips/clip1.mp4",
+    "styles": ["formal", "sarcastic", "humorous_tech", "humorous_non_tech"]
+  }
+]
+```
+
+- `video_url` can be an `https://` URL (the pipeline downloads it) or a local path.
+- `styles` is the list of caption styles to generate.
 
 ## Running the Full Pipeline
 
@@ -236,7 +258,82 @@ else:
 "
 ```
 
-If a video has no audio track, the pipeline still creates `scenes_data.json` with `audio_clip: null` and an empty `transcription` string. The VLM step then summarises scenes from frames only.
+If a video has no audio track, the pipeline still creates `scenes_data.json` with `audio_clip: null`, an empty `transcription` string, and an empty `transcription_segments` list. The VLM step then summarises scenes from frames only.
+
+Each scene entry contains:
+
+- `scene_number`, `start_timecode`, `end_timecode`
+- `images`: relative paths to the saved preview frames
+- `audio_clip`: relative path to the clipped audio, or `null`
+- `transcription`: plain-text transcript of the clipped audio
+- `transcription_segments`: list of `{text, start, end}` objects for timestamped utterances
+- `language`: detected language code (e.g. `en`)
+- `summary`: VLM-generated scene summary (added by the VLM step)
+
+### Test whisper.cpp ASR
+
+The pipeline now uses `whisper.cpp` (via `pywhispercpp` or a CLI binary) as its only ASR backend. The module `whisper_cpp_asr.py` wraps the backend and is also useful for standalone ASR testing.
+
+Install the dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Two backends are supported, and you can switch between them with the
+``WHISPER_CPP_BINDING`` environment variable:
+
+| Backend | How to enable | Notes |
+|---------|---------------|-------|
+| ``pywhispercpp`` (recommended) | Default on macOS / auto. Set ``WHISPER_CPP_BINDING=pywhispercpp``. | Usually builds cleanly on macOS (Apple Silicon + Intel) and Linux. |
+| ``whisper-cpp-python`` | Set ``WHISPER_CPP_BINDING=whisper-cpp-python``. | Older PyPI release; often fails to build on modern macOS / CMake. Not recommended for M2. |
+| CLI | Set ``WHISPER_CPP_BINDING=cli`` and ``WHISPER_CPP_BIN=/path/to/whisper-cli``. | Works everywhere whisper.cpp compiles, including the amd64 Docker image. |
+
+On macOS (including M2), ``pywhispercpp`` is the easiest path. Download a built-in GGML model and transcribe an existing audio file:
+
+```bash
+./test_whisper_cpp_asr.py sample_videos/test_sound.ogg \
+  --model base \
+  --download-model
+```
+
+If you want to force the CLI backend instead:
+
+```bash
+WHISPER_CPP_BINDING=cli WHISPER_CPP_BIN=/path/to/whisper-cli \
+./test_whisper_cpp_asr.py sample_videos/test_sound.ogg
+```
+
+Extract audio from a video first, then transcribe the full track:
+
+```bash
+./test_whisper_cpp_asr.py sample_videos/clip1.mp4 \
+  --extract-audio \
+  --model small \
+  --download-model
+```
+
+Transcribe per-scene clips using an existing `scenes_list.csv`:
+
+```bash
+./test_whisper_cpp_asr.py sample_videos/dune3.mp4 \
+  --extract-audio \
+  --scenes sample_videos/dune3_scenes/scenes_list.csv \
+  --model base \
+  --download-model \
+  --output /tmp/whisper_cpp_test.json
+```
+
+Use a custom model file or compiled binary:
+
+```bash
+WHISPER_CPP_MODEL=/path/to/ggml-large-v3.bin \
+WHISPER_CPP_BIN=/path/to/whisper-cli \
+WHISPER_CPP_BINDING=cli \
+./test_whisper_cpp_asr.py sample_videos/test_sound.ogg
+```
+
+The module returns a dict shaped like openai-whisper (`text`, `segments`, `language`). `audio_extraction.py` now uses this module internally, so `scenes_data.json` also stores a structured `transcription_segments` list for each scene.
 
 ### Mock / dry-run tests
 
@@ -258,36 +355,20 @@ This verifies:
 
 ### Build
 
-The default image uses **ROCm 6.2** PyTorch for AMD GPUs.
+The default image uses **whisper.cpp** via `pywhispercpp` for ASR. No GPU-specific PyTorch wheel is required for speech recognition. If you still need PyTorch for other reasons, install it separately.
 
 ```bash
 docker buildx build \
   --platform linux/amd64 \
   --tag your-registry/video-captioning:latest \
+  --build-context ollama=/Volumes/Lexar/AI/Ollama \
+  --build-context whispercpp=/path/to/ggml/models \
   --build-arg OLLAMA_MODEL=gemma4:e2b \
-  --build-arg WHISPER_MODEL_SIZE=large-v3 \
+  --build-arg WHISPER_CPP_MODEL=ggml-base.bin \
   --push .
 ```
 
-Build for other backends by overriding `TORCH_INDEX_URL`:
-
-```bash
-# NVIDIA (CUDA 12.4)
-docker buildx build \
-  --platform linux/amd64 \
-  --tag your-registry/video-captioning:cuda \
-  --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cu124 \
-  --build-arg OLLAMA_MODEL=gemma4:e2b \
-  --push .
-
-# CPU-only
-docker buildx build \
-  --platform linux/amd64 \
-  --tag your-registry/video-captioning:cpu \
-  --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu \
-  --build-arg OLLAMA_MODEL=gemma4:e2b \
-  --push .
-```
+The `whispercpp` build context should contain the GGML model file specified by `WHISPER_CPP_MODEL` (e.g. `ggml-base.bin`). If the file is not vendored, the build will try to download it from Hugging Face.
 
 ### GPU passthrough
 
@@ -311,14 +392,7 @@ docker run --rm --gpus all \
 
 ### Runtime fallback
 
-If the image was built for one GPU vendor but runs on another, set `TORCH_RUNTIME_FALLBACK=1` to reinstall the matching PyTorch wheel at runtime (requires network):
-
-```bash
-docker run --rm -e TORCH_RUNTIME_FALLBACK=1 --gpus all \
-  -v $(pwd)/input:/input \
-  -v $(pwd)/output:/output \
-  your-registry/video-captioning:latest
-```
+Because ASR now uses whisper.cpp instead of PyTorch, there is no GPU-vendor runtime fallback for speech recognition. If you install PyTorch separately, manage its wheel index at build time.
 
 ### Local setup-only mode
 
@@ -335,25 +409,109 @@ docker exec captioning /app/docker/run_pipeline.sh
 
 ### Submission mode (auto-run)
 
-The hackathon harness expects the container to write `/output/results.json` before exiting. Enable auto-run:
+The hackathon harness expects the container to write `/output/results.json` before exiting. The harness will:
+
+1. Mount a directory containing `tasks.json` at `/input`
+2. Mount an empty output directory at `/output`
+3. Run the container and wait for `/output/results.json` to appear
+
+**You do not need to put hidden evaluation videos inside your image.** The `tasks.json` provided by the judges contains `video_url` fields with public URLs. The container downloads those videos on startup, processes them, writes the results, and exits.
+
+Enable auto-run at runtime:
 
 ```bash
 docker run --rm \
+  --platform linux/amd64 \
   -e AUTO_RUN_PIPELINE=1 \
+  -e VLM_PROVIDER=ollama \
+  -e OLLAMA_MODEL=qwen3-vl:8b \
+  -e WHISPER_CPP_MODEL=ggml-base.bin \
   -v $(pwd)/input:/input \
   -v $(pwd)/output:/output \
   your-registry/video-captioning:latest
 ```
 
-Or build with `AUTO_RUN_PIPELINE=1` baked in:
+Or bake `AUTO_RUN_PIPELINE=1` into the image at build time (recommended for submission):
 
 ```bash
 docker buildx build \
   --platform linux/amd64 \
   --tag your-registry/video-captioning:latest \
+  --build-context ollama=/Volumes/Lexar/AI/Ollama \
+  --build-context whispercpp=/path/to/ggml/models \
   --build-arg AUTO_RUN_PIPELINE=1 \
-  --build-arg OLLAMA_MODEL=gemma4:e2b \
+  --build-arg OLLAMA_MODEL=qwen3-vl:8b \
+  --build-arg WHISPER_CPP_MODEL=ggml-base.bin \
   --push .
+```
+
+When `AUTO_RUN_PIPELINE=1` is baked in, the submission run is simply:
+
+```bash
+docker run --rm \
+  --platform linux/amd64 \
+  -v /path/to/input:/input \
+  -v /path/to/output:/output \
+  your-registry/video-captioning:latest
+```
+
+### Providing external videos
+
+For the hackathon, the harness provides `tasks.json` at `/input/tasks.json`. If you want to test locally with your own videos:
+
+1. Create `input/tasks.json` in the current directory:
+
+   ```json
+   [
+     {
+       "task_id": "v1",
+       "video_url": "https://example.com/video.mp4",
+       "styles": ["formal", "sarcastic", "humorous_tech", "humorous_non_tech"]
+     }
+   ]
+   ```
+
+2. Mount that directory to `/input` and an output directory to `/output`:
+
+   ```bash
+   mkdir -p input output
+   docker run --rm \
+     --platform linux/amd64 \
+     -e AUTO_RUN_PIPELINE=1 \
+     -e OLLAMA_MODEL=qwen3-vl:8b \
+     -e WHISPER_CPP_MODEL=ggml-base.bin \
+     -v $(pwd)/input:/input \
+     -v $(pwd)/output:/output \
+     your-registry/video-captioning:latest
+   ```
+
+3. Results will be written to `output/results.json`.
+
+### Run locally with videos already inside the image
+
+If your videos are in `sample_videos/` and you want to process them without downloading, create `input/tasks.json` with local paths relative to the project root:
+
+```json
+[
+  {
+    "task_id": "v1",
+    "video_url": "sample_videos/clip1.mp4",
+    "styles": ["formal", "sarcastic", "humorous_tech", "humorous_non_tech"]
+  }
+]
+```
+
+Then mount the entire project into the container:
+
+```bash
+docker run --rm \
+  --platform linux/amd64 \
+  -e AUTO_RUN_PIPELINE=1 \
+  -e OLLAMA_MODEL=qwen3-vl:8b \
+  -e WHISPER_CPP_MODEL=ggml-base.bin \
+  -v $(pwd):/app \
+  -v $(pwd)/output:/output \
+  your-registry/video-captioning:latest
 ```
 
 ### Docker Compose
@@ -368,8 +526,8 @@ docker compose exec video-captioning /app/docker/run_pipeline.sh
 
 ## Notes and Gotchas
 
-- **Image size limit**: the submission image must not exceed 10 GB. If it is too large, try a smaller Whisper model (`medium` or `small`) or a smaller Ollama quantization.
-- **Model download**: the Dockerfile bakes both the OpenAI Whisper ASR model and the Ollama VLM model into the image so the container does not need network access at runtime.
+- **Image size limit**: the submission image must not exceed 10 GB. If it is too large, try a smaller whisper.cpp model (`ggml-tiny.bin` or `ggml-base.bin`) or a smaller Ollama quantization.
+- **Model download**: the Dockerfile bakes both the whisper.cpp GGML model and the Ollama VLM model into the image so the container does not need network access at runtime.
 - **Apple Silicon builds**: always use `--platform linux/amd64`; the judging VM runs on AMD64.
 - **Auto-run warning**: the default entrypoint keeps the container alive (`AUTO_RUN_PIPELINE=0`). The final submitted image must set `AUTO_RUN_PIPELINE=1` or the harness will time out without producing `results.json`.
 - **FFmpeg**: `audio_extraction.py` uses the `ffmpeg` binary found on `PATH`. In the Docker image this is the system `ffmpeg`.

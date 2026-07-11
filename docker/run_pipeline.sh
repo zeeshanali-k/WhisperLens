@@ -17,7 +17,6 @@ if ! curl -fsSL http://localhost:11434/api/tags >/dev/null 2>&1; then
 fi
 
 echo "Running video captioning pipeline..."
-/app/docker/install_torch.sh || true
 python /app/main.py
 
 echo "Pipeline finished. Results written to ${RESULTS_PATH:-/output/results.json}"

@@ -1,58 +1,57 @@
 {
-  "pipeline_start": "2026-07-11T06:23:30.198802+00:00",
-  "pipeline_end": "2026-07-11T06:24:06.454976+00:00",
-  "pipeline_total_seconds": 36.256174,
+  "pipeline_start": "2026-07-11T09:25:54.743653+00:00",
+  "pipeline_end": "2026-07-11T09:25:56.920226+00:00",
+  "pipeline_total_seconds": 2.176573,
   "videos": [
     {
-      "video_path": "sample_videos/test_sound.mp4",
+      "video_path": "sample_videos/clip1.mp4",
       "title": "Task v1",
-      "start_time": "2026-07-11T06:23:30.199183+00:00",
-      "end_time": "2026-07-11T06:24:06.454606+00:00",
-      "total_seconds": 36.255423,
+      "start_time": "2026-07-11T09:25:54.744232+00:00",
+      "end_time": "2026-07-11T09:25:56.920098+00:00",
+      "total_seconds": 2.175866,
       "actions": [
         {
           "name": "extract_audio",
-          "start_time": "2026-07-11T06:23:30.199188+00:00",
-          "end_time": "2026-07-11T06:23:33.825460+00:00",
-          "total_seconds": 3.626272,
+          "start_time": "2026-07-11T09:25:54.744236+00:00",
+          "end_time": "2026-07-11T09:25:54.839493+00:00",
+          "total_seconds": 0.095257,
           "details": {
-            "audio_output_path": "sample_videos/test_sound.ogg",
+            "audio_output_path": "sample_videos/clip1.ogg",
             "success": true,
-            "audio_path": "sample_videos/test_sound.ogg"
+            "audio_path": null
           }
         },
         {
           "name": "process_video",
-          "start_time": "2026-07-11T06:23:33.825786+00:00",
-          "end_time": "2026-07-11T06:23:36.373021+00:00",
-          "total_seconds": 2.547235,
+          "start_time": "2026-07-11T09:25:54.839746+00:00",
+          "end_time": "2026-07-11T09:25:56.919104+00:00",
+          "total_seconds": 2.079358,
           "details": {
-            "video_output_dir": "sample_videos/test_sound_scenes",
+            "video_output_dir": "sample_videos/clip1_scenes",
             "success": true,
-            "original_scene_count": 38,
-            "final_scene_count": 30,
+            "original_scene_count": 1,
+            "final_scene_count": 1,
             "removed_black_scenes": 0
           }
         },
         {
           "name": "read_scene_list",
-          "start_time": "2026-07-11T06:23:36.373268+00:00",
-          "end_time": "2026-07-11T06:23:36.373397+00:00",
-          "total_seconds": 0.000129,
+          "start_time": "2026-07-11T09:25:56.919320+00:00",
+          "end_time": "2026-07-11T09:25:56.919404+00:00",
+          "total_seconds": 8.4e-05,
           "details": {
-            "csv_path": "sample_videos/test_sound_scenes/scenes_list.csv",
-            "num_scenes": 30
+            "csv_path": "sample_videos/clip1_scenes/scenes_list.csv",
+            "num_scenes": 1
           }
         },
         {
-          "name": "clip_audio_for_scenes",
-          "start_time": "2026-07-11T06:23:36.373829+00:00",
-          "end_time": "2026-07-11T06:24:06.454249+00:00",
-          "total_seconds": 30.08042,
+          "name": "build_scenes_data_no_audio",
+          "start_time": "2026-07-11T09:25:56.919510+00:00",
+          "end_time": "2026-07-11T09:25:56.920007+00:00",
+          "total_seconds": 0.000497,
           "details": {
-            "audio_dir": "sample_videos/test_sound_scenes/clipped_audio",
             "success": true,
-            "json_path": "sample_videos/test_sound_scenes/scenes_data.json"
+            "json_path": "sample_videos/clip1_scenes/scenes_data.json"
           }
         }
       ]

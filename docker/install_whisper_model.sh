@@ -1,32 +1,30 @@
 #!/bin/bash
-# Install a vendored OpenAI Whisper model checkpoint into the image.
-# Usage: install_whisper_model.sh <host_cache_dir> <model_name>
+# Install a vendored whisper.cpp GGML model into the image.
+# Usage: install_whisper_model.sh <host_cache_dir> <model_filename>
 #
 # Example:
-#   install_whisper_model.sh /Users/zeeshanali/.cache/whisper small
+#   install_whisper_model.sh /whispercpp ggml-base.bin
 set -e
 
 HOST_CACHE_DIR="$1"
-MODEL_NAME="$2"
+MODEL_FILE="$2"
 
-if [ -z "$HOST_CACHE_DIR" ] || [ -z "$MODEL_NAME" ]; then
-    echo "Usage: $0 <host_whisper_cache_dir> <model_name>"
+if [ -z "$HOST_CACHE_DIR" ] || [ -z "$MODEL_FILE" ]; then
+    echo "Usage: $0 <host_whispercpp_cache_dir> <model_filename>"
     exit 1
 fi
 
-DEST_DIR="/root/.cache/whisper"
+DEST_DIR="/app"
 mkdir -p "$DEST_DIR"
 
-SRC_FILE="${HOST_CACHE_DIR}/${MODEL_NAME}.pt"
-DEST_FILE="${DEST_DIR}/${MODEL_NAME}.pt"
+SRC_FILE="${HOST_CACHE_DIR}/${MODEL_FILE}"
+DEST_FILE="${DEST_DIR}/${MODEL_FILE}"
 
 if [ ! -f "$SRC_FILE" ]; then
-    echo "ERROR: Whisper checkpoint not found: $SRC_FILE"
-    echo "Please download it first, e.g.:"
-    echo "  python -c \"import whisper; whisper.load_model('$MODEL_NAME')\""
-    exit 1
+    echo "INFO: vendored whisper.cpp model not found at $SRC_FILE; relying on pre-download step."
+    exit 0
 fi
 
-echo "Installing Whisper model '$MODEL_NAME' from $SRC_FILE..."
+echo "Installing whisper.cpp model '$MODEL_FILE' from $SRC_FILE..."
 cp "$SRC_FILE" "$DEST_FILE"
-echo "Whisper model installed at $DEST_FILE"
+echo "whisper.cpp model installed at $DEST_FILE"

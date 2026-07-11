@@ -1,7 +1,8 @@
-# PyTorch is installed separately in the Dockerfile so the wheel index
-# (ROCm / CUDA / CPU) can be selected at build time.
+# PyTorch is no longer required because ASR now uses whisper.cpp instead of
+# openai-whisper. The whisper.cpp Python binding (pywhispercpp) is installed
+# directly from PyPI.
 scenedetect
-openai-whisper
+pywhispercpp
 openai
 python-dotenv
 requests

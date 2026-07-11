@@ -3,17 +3,17 @@
 # -----------------------------------------------------------------------------
 # Docker image for the AMD Hackathon Track 2: Video Captioning Agent.
 #
-# Default build uses ROCm 6.2 PyTorch for AMD GPUs. To build for NVIDIA or
-# CPU-only, override TORCH_INDEX_URL at build time:
-#   --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cu124
-#   --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+# Default build uses whisper.cpp (via pywhispercpp) for ASR, so no GPU-specific
+# PyTorch wheel is required for speech recognition. If you still need PyTorch
+# for other reasons, install it separately.
 #
 # Build (on Apple Silicon add --platform linux/amd64):
 #   docker buildx build \
 #     --platform linux/amd64 \
 #     --tag your-image:latest \
 #     --build-context ollama=/Volumes/Lexar/AI/Ollama \
-#     --build-context whisper=/Users/zeeshanali/.cache/whisper \
+#     --build-context whispercpp=/path/to/ggml/models \
+#     --build-arg WHISPER_CPP_MODEL=ggml-base.bin \
 #     --push .
 #
 # Run on AMD GPU:
@@ -42,9 +42,12 @@ FROM python:3.11-slim-bookworm
 ARG OLLAMA_MODEL=moondream:latest
 ENV OLLAMA_MODEL=${OLLAMA_MODEL}
 
-# Whisper ASR model size. Use a smaller value (e.g. medium) to shrink the image.
-ARG WHISPER_MODEL_SIZE=small
-ENV WHISPER_MODEL_SIZE=${WHISPER_MODEL_SIZE}
+# Whisper ASR model file. Use a smaller GGML model (e.g. ggml-tiny.bin) to shrink the image.
+ARG WHISPER_CPP_MODEL=ggml-base.bin
+ENV WHISPER_CPP_MODEL=${WHISPER_CPP_MODEL}
+
+# Whisper.cpp binding backend. "auto" tries pywhispercpp first, then whisper-cpp-python, then CLI.
+ENV WHISPER_CPP_BINDING=auto
 
 # Default to setup-only mode. Set AUTO_RUN_PIPELINE=1 to run the pipeline on startup.
 ARG AUTO_RUN_PIPELINE=0
@@ -62,72 +65,61 @@ ENV RESULTS_PATH=/output/results.json
 ENV VLM_PROVIDER=ollama
 ENV OLLAMA_BASE_URL=http://localhost:11434
 
-# Install system dependencies.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg \
-    curl \
-    ca-certificates \
-    build-essential \
-    zstd \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install Ollama from a vendored archive placed in the repository root.
-# Download it first on the host with:
-#   curl -L -o ollama-linux-amd64.tar.zst https://ollama.com/download/ollama-linux-amd64.tar.zst
-COPY ollama-linux-amd64.tar.zst /tmp/ollama-linux-amd64.tar.zst
-RUN tar --zstd -xvf /tmp/ollama-linux-amd64.tar.zst -C /usr/local && \
-    rm /tmp/ollama-linux-amd64.tar.zst
-
-# Copy the install helpers early so they are available for vendored model installation.
-COPY docker/install_ollama_model.sh /tmp/install_ollama_model.sh
-COPY docker/install_whisper_model.sh /tmp/install_whisper_model.sh
-COPY docker/install_torch.sh /tmp/install_torch.sh
-
-WORKDIR /app
-
-# Torch backend selection. Default is ROCm 6.2 for AMD GPUs.
-# Fallback build args:
-#   --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cu124   (NVIDIA)
-#   --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu     (CPU-only)
-ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/rocm6.2
-ARG TORCH_PACKAGE_SPEC="torch torchvision torchaudio"
-
-COPY requirements.txt requirements-docker.txt ./
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir ${TORCH_PACKAGE_SPEC} --index-url ${TORCH_INDEX_URL} && \
+# Install system dependencies and Python packages in one layer, then remove
+# build-only packages so they don't bloat the final image.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        ffmpeg \
+        curl \
+        ca-certificates \
+        cmake \
+        build-essential \
+        zstd \
+        && \
+    pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements-docker.txt && \
-    rm -rf /root/.cache/pip
+    rm -rf /root/.cache/pip && \
+    apt-get purge -y cmake build-essential zstd && \
+    apt-get autoremove -y && \
+    rm -rf /var/lib/apt/lists/*
 
-# Pre-download the OpenAI Whisper ASR model so the container does not need network at runtime.
-# If a vendored checkpoint is provided via the 'whisper' build context, this is a quick no-op.
-RUN python - <<PY
-import whisper
-whisper.load_model("${WHISPER_MODEL_SIZE}")
-PY
+# Copy application code so the vendored-model scripts and fallback downloader can
+# use it.
+COPY . /app/
 
 # Vendored model directories on the host, exposed via BuildKit build contexts.
-# The model names are controlled by OLLAMA_MODEL and WHISPER_MODEL_SIZE.
 # Usage:
 #   --build-context ollama=/path/to/Ollama
-#   --build-context whisper=/path/to/whisper/cache
+#   --build-context whispercpp=/path/to/ggml/models
 ARG HOST_OLLAMA_MODEL_DIR=/ollama
-ARG HOST_WHISPER_MODEL_DIR=/whisper
+ARG HOST_WHISPER_CPP_MODEL_DIR=/whispercpp
 
 # Copy only the requested Ollama model into the image.
 # The install script reads the manifest and pulls only the referenced blobs.
-RUN chmod +x /tmp/install_ollama_model.sh && /tmp/install_ollama_model.sh "${HOST_OLLAMA_MODEL_DIR}"
+RUN --mount=type=bind,from=ollama,target=/ollama \
+    chmod +x /tmp/install_ollama_model.sh && /tmp/install_ollama_model.sh "${HOST_OLLAMA_MODEL_DIR}"
 
-# Copy only the requested Whisper checkpoint into the image.
-RUN chmod +x /tmp/install_whisper_model.sh && \
-    /tmp/install_whisper_model.sh "${HOST_WHISPER_MODEL_DIR}" "${WHISPER_MODEL_SIZE}"
+# Copy the requested whisper.cpp GGML model into the image from the host cache.
+RUN --mount=type=bind,from=whispercpp,target=/whispercpp \
+    chmod +x /tmp/install_whisper_model.sh && \
+    /tmp/install_whisper_model.sh "${HOST_WHISPER_CPP_MODEL_DIR}" "${WHISPER_CPP_MODEL}"
 
-# Copy application code.
-COPY . /app/
+# Fallback: download the whisper.cpp GGML model from Hugging Face if no vendored
+# checkpoint was provided. This requires network at build time.
+RUN python - <<PY
+from whisper_cpp_asr import download_builtin_model
+import os
+model = os.getenv("WHISPER_CPP_MODEL", "ggml-base.bin")
+# If model is a built-in name, download it; otherwise assume it was vendored.
+if model in {"tiny", "tiny.en", "base", "base.en", "small", "small.en", "medium", "medium.en",
+             "large-v1", "large-v2", "large-v3", "large-v3-turbo"}:
+    download_builtin_model(model, dest_dir="/app")
+PY
 
 # Create the hackathon input/output mount points.
 RUN mkdir -p /input /output
 
 # Make scripts executable.
-RUN chmod +x /app/docker/entrypoint.sh /app/docker/run_pipeline.sh /app/docker/install_torch.sh /app/docker/install_ollama_model.sh /app/docker/install_whisper_model.sh
+RUN chmod +x /app/docker/entrypoint.sh /app/docker/run_pipeline.sh /app/docker/install_ollama_model.sh /app/docker/install_whisper_model.sh
 
 ENTRYPOINT ["/app/docker/entrypoint.sh"]

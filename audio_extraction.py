@@ -6,29 +6,12 @@ import subprocess
 
 from typing import Any
 
-import torch
-import whisper
-
-model_size = os.getenv("WHISPER_MODEL_SIZE", "small")
+import whisper_cpp_asr
 
 # Use the ffmpeg binary found on PATH (works in Docker and in a venv where
 # venv/bin is on PATH). Falls back to the old hard-coded path for backward
 # compatibility only when no system ffmpeg is available.
 FFMPEG_PATH = shutil.which("ffmpeg") or "venv/bin/ffmpeg"
-
-
-def pick_whisper_device() -> str:
-    """Pick the best available torch device for Whisper.
-
-    Order of preference: CUDA > MPS (Apple Silicon) > ROCm > CPU.
-    """
-    if torch.cuda.is_available() and torch.version.cuda:
-        return "cuda"
-    if torch.backends.mps.is_available():
-        return "mps"
-    if torch.version.hip and torch.cuda.is_available():
-        return "cuda"  # PyTorch exposes ROCm as cuda:N on HIP builds
-    return "cpu"
 
 
 def has_audio_track(video_path: str) -> bool:
@@ -72,28 +55,28 @@ def timecode_to_seconds(tc: str) -> float:
 
 
 def load_whisper_model(model_name: str | None = None):
-    """Load and return an OpenAI Whisper model on the best available device."""
-    name = model_name or model_size
-    device = pick_whisper_device()
+    """Load and return a whisper.cpp model on the best available backend."""
+    name = model_name or os.getenv("WHISPER_CPP_MODEL", "base")
+    device = whisper_cpp_asr.pick_whisper_cpp_device()
     print(f"Loading Whisper model: {name} on device={device}")
-    return whisper.load_model(name, device=device)
+    return whisper_cpp_asr.load_whisper_cpp_model(name)
 
 
-def clip_asr(audio_path: str, output_path: str | None = None, model=None) -> str:
-    """Run ASR on a single audio clip. Optionally save the transcript to a text file.
+def clip_asr(audio_path: str, output_path: str | None = None, model=None) -> dict[str, Any]:
+    """Run ASR on a single audio clip. Optionally save the transcript text to a file.
 
-    Returns the transcript string.
+    Returns a dict with ``text``, ``segments``, and ``language`` keys.
     """
     if model is None:
         model = load_whisper_model()
-    result = model.transcribe(audio_path)
+    result = whisper_cpp_asr.transcribe_audio(audio_path, model=model)
     language = result.get("language", "unknown")
     print(f"Detected language: {language}")
-    transcript = "\n".join(segment["text"].strip() for segment in result.get("segments", []))
     if output_path:
+        transcript = "\n".join(segment.get("text", "").strip() for segment in result.get("segments", []))
         with open(output_path, "w", encoding="utf-8") as f:
             f.write(transcript)
-    return transcript
+    return result
 
 
 def find_scene_image_paths(video_out_path: str, scene_number: int) -> list[str]:
@@ -110,9 +93,11 @@ def build_scenes_data(
 ) -> dict[str, str]:
     """Build scenes_data.json for a video, with or without audio.
 
-    If ``audio_path`` is provided, each scene gets a clipped audio file and a
-    transcription. Otherwise, ``audio_clip`` is null and ``transcription`` is
-    an empty string.
+    If ``audio_path`` is provided, each scene gets a clipped audio file, a
+    plain-text ``transcription``, a structured ``transcription_segments`` list,
+    and a detected ``language``. Otherwise, ``audio_clip`` is null,
+    ``transcription`` is an empty string, and ``transcription_segments`` is
+    empty.
 
     Returns the output directory path for clipped audio (if any) and the JSON path.
     """
@@ -136,15 +121,29 @@ def build_scenes_data(
             "end_timecode": scene["End Timecode"],
             "images": [os.path.relpath(p, video_out_path) for p in image_paths],
             "transcription": "",
+            "transcription_segments": [],
+            "language": "unknown",
         }
 
         if audio_path:
             output_filename = f"scene_{scene_number:03d}.ogg"
             output_path = os.path.join(audio_dir, output_filename)
             split_audio_segment(audio_path, start_time, end_time, output_path)
-            transcript = clip_asr(output_path, model=whisper_model)
+            result = clip_asr(output_path, model=whisper_model)
+            segments = result.get("segments", [])
             scene_entry["audio_clip"] = os.path.relpath(output_path, video_out_path)
-            scene_entry["transcription"] = transcript
+            scene_entry["transcription"] = "\n".join(
+                segment.get("text", "").strip() for segment in segments
+            )
+            scene_entry["transcription_segments"] = [
+                {
+                    "text": segment.get("text", "").strip(),
+                    "start": segment.get("start"),
+                    "end": segment.get("end"),
+                }
+                for segment in segments
+            ]
+            scene_entry["language"] = result.get("language", "unknown")
         else:
             scene_entry["audio_clip"] = None
 
