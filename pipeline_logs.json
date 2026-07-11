@@ -1,20 +1,20 @@
 {
-  "pipeline_start": "2026-07-11T04:44:33.691974+00:00",
-  "pipeline_end": "2026-07-11T04:45:10.972341+00:00",
-  "pipeline_total_seconds": 37.280367,
+  "pipeline_start": "2026-07-11T06:23:30.198802+00:00",
+  "pipeline_end": "2026-07-11T06:24:06.454976+00:00",
+  "pipeline_total_seconds": 36.256174,
   "videos": [
     {
       "video_path": "sample_videos/test_sound.mp4",
       "title": "Task v1",
-      "start_time": "2026-07-11T04:44:33.692706+00:00",
-      "end_time": "2026-07-11T04:45:10.972158+00:00",
-      "total_seconds": 37.279452,
+      "start_time": "2026-07-11T06:23:30.199183+00:00",
+      "end_time": "2026-07-11T06:24:06.454606+00:00",
+      "total_seconds": 36.255423,
       "actions": [
         {
           "name": "extract_audio",
-          "start_time": "2026-07-11T04:44:33.692734+00:00",
-          "end_time": "2026-07-11T04:44:37.382335+00:00",
-          "total_seconds": 3.689601,
+          "start_time": "2026-07-11T06:23:30.199188+00:00",
+          "end_time": "2026-07-11T06:23:33.825460+00:00",
+          "total_seconds": 3.626272,
           "details": {
             "audio_output_path": "sample_videos/test_sound.ogg",
             "success": true,
@@ -23,9 +23,9 @@
         },
         {
           "name": "process_video",
-          "start_time": "2026-07-11T04:44:37.382691+00:00",
-          "end_time": "2026-07-11T04:44:40.054697+00:00",
-          "total_seconds": 2.672006,
+          "start_time": "2026-07-11T06:23:33.825786+00:00",
+          "end_time": "2026-07-11T06:23:36.373021+00:00",
+          "total_seconds": 2.547235,
           "details": {
             "video_output_dir": "sample_videos/test_sound_scenes",
             "success": true,
@@ -36,9 +36,9 @@
         },
         {
           "name": "read_scene_list",
-          "start_time": "2026-07-11T04:44:40.054981+00:00",
-          "end_time": "2026-07-11T04:44:40.055190+00:00",
-          "total_seconds": 0.000209,
+          "start_time": "2026-07-11T06:23:36.373268+00:00",
+          "end_time": "2026-07-11T06:23:36.373397+00:00",
+          "total_seconds": 0.000129,
           "details": {
             "csv_path": "sample_videos/test_sound_scenes/scenes_list.csv",
             "num_scenes": 30
@@ -46,9 +46,9 @@
         },
         {
           "name": "clip_audio_for_scenes",
-          "start_time": "2026-07-11T04:44:40.055681+00:00",
-          "end_time": "2026-07-11T04:45:10.971624+00:00",
-          "total_seconds": 30.915943,
+          "start_time": "2026-07-11T06:23:36.373829+00:00",
+          "end_time": "2026-07-11T06:24:06.454249+00:00",
+          "total_seconds": 30.08042,
           "details": {
             "audio_dir": "sample_videos/test_sound_scenes/clipped_audio",
             "success": true,

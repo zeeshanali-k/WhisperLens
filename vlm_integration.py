@@ -48,7 +48,7 @@ FIREWORKS_MODEL = os.getenv(
 )
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llava")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3-vl:8b")
 
 STYLE_DESCRIPTIONS = {
     "formal": "Professional, objective, factual tone.",
@@ -72,9 +72,16 @@ CAPTION_SYSTEM_PROMPT = (
     "coherent caption that captures the overall video. "
     "Each caption should accurately reflect the full video content and match the requested "
     "tone. Keep captions concise (1-3 sentences). "
-    "Return ONLY a compact, single-line JSON object mapping each style name to its caption string, "
-    "with no line breaks, markdown, explanations, or any other text outside the JSON object. "
-    "Example: {\"formal\": \"...\", \"sarcastic\": \"...\", \"humorous_tech\": \"...\", \"humorous_non_tech\": \"...\"}"
+    "CRITICAL: Return ONLY a single-line JSON object. "
+    "No markdown, no code fences, no explanations, no commentary, no bullet points, "
+    "no preamble, no text before or after the JSON. "
+    "The JSON object must map each style name to its caption string. "
+    'Example format: {"formal": "...", "sarcastic": "...", "humorous_tech": "...", "humorous_non_tech": "..."}'
+)
+
+CAPTION_USER_PROMPT_SUFFIX = (
+    "\n\nIMPORTANT: Your entire response must be valid JSON only. "
+    "Do not output anything except the JSON object."
 )
 
 
@@ -160,6 +167,7 @@ class FireworksVLMClient(BaseVLMClient):
                 {"role": "user", "content": content},
             ],
             max_tokens=max_tokens or 500,
+            temperature=0.3,
         )
         return response.choices[0].message.content or ""
 
@@ -186,7 +194,10 @@ class OllamaVLMClient(BaseVLMClient):
                 {"role": "user", "content": user_text, "images": images},
             ],
             "stream": False,
-            "options": {"num_predict": max_tokens or 500},
+            "options": {
+                "num_predict": max_tokens or 500,
+                "temperature": 0.3,
+            },
         }
         response = requests.post(
             f"{self._base_url}/api/chat",
@@ -258,6 +269,7 @@ def build_caption_prompt(scene_summaries: list[str], styles: list[str]) -> str:
         "Return ONLY a JSON object like:\n"
         '{"formal": "...", "sarcastic": "...", "humorous_tech": "...", "humorous_non_tech": "..."}\n'
         "Every requested style must be a top-level key. No extra text."
+        f"{CAPTION_USER_PROMPT_SUFFIX}"
     )
 
 
@@ -322,11 +334,15 @@ def _repair_truncated_json(text: str) -> str | None:
 
 def parse_caption_response(text: str, styles: list[str]) -> dict[str, str]:
     """Parse the VLM response into a {style: caption} dict."""
+    text = text.strip()
+    if not text:
+        raise ValueError("VLM returned an empty response.")
+
     captions: dict[str, Any] | None = None
     parse_error: Exception | None = None
 
     # Normalize the response to improve parsing robustness.
-    normalized = re.sub(r"\n\s*", " ", text.strip())
+    normalized = re.sub(r"\n\s*", " ", text)
 
     # 1. Try the standard balanced JSON extractor.
     try:
@@ -408,6 +424,7 @@ def process_video_captions(
     styles: list[str],
     client: BaseVLMClient | None = None,
     max_image_size: int = DEFAULT_MAX_IMAGE_SIZE,
+    max_retries: int = 2,
 ) -> dict[str, str]:
     """Summarize each scene and then generate styled captions.
 
@@ -416,6 +433,7 @@ def process_video_captions(
         styles: List of requested caption styles (e.g. ["formal", "sarcastic"]).
         client: VLM client to use. If None, one is created from environment variables.
         max_image_size: Longest edge in pixels for images sent to the VLM.
+        max_retries: Number of retries if the final caption response is empty/unparseable.
 
     Returns:
         A dictionary mapping each style to its caption string.
@@ -444,8 +462,21 @@ def process_video_captions(
     # 2. Final styled captions from the combined summaries.
     print("Generating styled captions...")
     user_text = build_caption_prompt(summaries, styles)
-    response_text = client.chat(CAPTION_SYSTEM_PROMPT, user_text, max_tokens=1500)
-    return parse_caption_response(response_text, styles)
+
+    last_error: Exception | None = None
+    for attempt in range(max_retries + 1):
+        response_text = client.chat(CAPTION_SYSTEM_PROMPT, user_text, max_tokens=1500)
+        try:
+            return parse_caption_response(response_text, styles)
+        except ValueError as exc:
+            last_error = exc
+            print(f"Caption parse failed on attempt {attempt + 1}/{max_retries + 1}: {exc}")
+            if attempt < max_retries:
+                print("Retrying final caption generation...")
+
+    # All retries exhausted: return placeholders so the pipeline can continue.
+    print("All caption generation retries exhausted; returning placeholders.")
+    return {style: "[Caption generation failed for this style.]" for style in styles}
 
 
 def _video_filename_to_scenes_data_path(video_url: str) -> Path:

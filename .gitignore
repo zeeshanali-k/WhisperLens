@@ -14,3 +14,4 @@ pipeline_logs.json
 .ruff_cache
 Participant Guide_ AMD Developer Hackathon (ACT II).pdf
 ollama-linux-amd64.tar.zst
+vendor

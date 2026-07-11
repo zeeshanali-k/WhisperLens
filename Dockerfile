@@ -9,7 +9,12 @@
 #   --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
 #
 # Build (on Apple Silicon add --platform linux/amd64):
-#   docker buildx build --platform linux/amd64 --tag your-image:latest --push .
+#   docker buildx build \
+#     --platform linux/amd64 \
+#     --tag your-image:latest \
+#     --build-context ollama=/Volumes/Lexar/AI/Ollama \
+#     --build-context whisper=/Users/zeeshanali/.cache/whisper \
+#     --push .
 #
 # Run on AMD GPU:
 #   docker run --rm --device /dev/kfd --device /dev/dri \
@@ -73,6 +78,11 @@ COPY ollama-linux-amd64.tar.zst /tmp/ollama-linux-amd64.tar.zst
 RUN tar --zstd -xvf /tmp/ollama-linux-amd64.tar.zst -C /usr/local && \
     rm /tmp/ollama-linux-amd64.tar.zst
 
+# Copy the install helpers early so they are available for vendored model installation.
+COPY docker/install_ollama_model.sh /tmp/install_ollama_model.sh
+COPY docker/install_whisper_model.sh /tmp/install_whisper_model.sh
+COPY docker/install_torch.sh /tmp/install_torch.sh
+
 WORKDIR /app
 
 # Torch backend selection. Default is ROCm 6.2 for AMD GPUs.
@@ -89,14 +99,27 @@ RUN pip install --no-cache-dir --upgrade pip && \
     rm -rf /root/.cache/pip
 
 # Pre-download the OpenAI Whisper ASR model so the container does not need network at runtime.
+# If a vendored checkpoint is provided via the 'whisper' build context, this is a quick no-op.
 RUN python - <<PY
 import whisper
 whisper.load_model("${WHISPER_MODEL_SIZE}")
 PY
 
-# Pre-pull the Ollama VLM model so the container does not need network at runtime.
-COPY docker/pull_ollama_model.sh /tmp/pull_ollama_model.sh
-RUN chmod +x /tmp/pull_ollama_model.sh && /tmp/pull_ollama_model.sh "${OLLAMA_MODEL}"
+# Vendored model directories on the host, exposed via BuildKit build contexts.
+# The model names are controlled by OLLAMA_MODEL and WHISPER_MODEL_SIZE.
+# Usage:
+#   --build-context ollama=/path/to/Ollama
+#   --build-context whisper=/path/to/whisper/cache
+ARG HOST_OLLAMA_MODEL_DIR=/ollama
+ARG HOST_WHISPER_MODEL_DIR=/whisper
+
+# Copy only the requested Ollama model into the image.
+# The install script reads the manifest and pulls only the referenced blobs.
+RUN chmod +x /tmp/install_ollama_model.sh && /tmp/install_ollama_model.sh "${HOST_OLLAMA_MODEL_DIR}"
+
+# Copy only the requested Whisper checkpoint into the image.
+RUN chmod +x /tmp/install_whisper_model.sh && \
+    /tmp/install_whisper_model.sh "${HOST_WHISPER_MODEL_DIR}" "${WHISPER_MODEL_SIZE}"
 
 # Copy application code.
 COPY . /app/
@@ -105,6 +128,6 @@ COPY . /app/
 RUN mkdir -p /input /output
 
 # Make scripts executable.
-RUN chmod +x /app/docker/entrypoint.sh /app/docker/run_pipeline.sh /app/docker/install_torch.sh
+RUN chmod +x /app/docker/entrypoint.sh /app/docker/run_pipeline.sh /app/docker/install_torch.sh /app/docker/install_ollama_model.sh /app/docker/install_whisper_model.sh
 
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
