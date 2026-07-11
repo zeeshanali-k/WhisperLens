@@ -1,203 +1,20 @@
 {
-  "pipeline_start": "2026-07-10T12:14:39.488779+00:00",
-  "pipeline_end": "2026-07-10T12:31:25.806786+00:00",
-  "pipeline_total_seconds": 1006.318007,
+  "pipeline_start": "2026-07-11T02:34:37.859243+00:00",
+  "pipeline_end": "2026-07-11T02:43:26.668163+00:00",
+  "pipeline_total_seconds": 528.80892,
   "videos": [
     {
-      "video_path": "sample_videos/test_sound.mp4",
-      "title": "Video 1",
-      "start_time": "2026-07-10T12:14:39.489281+00:00",
-      "end_time": "2026-07-10T12:21:55.920123+00:00",
-      "total_seconds": 436.430842,
-      "actions": [
-        {
-          "name": "extract_audio",
-          "start_time": "2026-07-10T12:14:39.489288+00:00",
-          "end_time": "2026-07-10T12:14:43.310784+00:00",
-          "total_seconds": 3.821496,
-          "details": {
-            "audio_output_path": "sample_videos/test_sound.ogg",
-            "success": true,
-            "audio_path": "sample_videos/test_sound.ogg"
-          }
-        },
-        {
-          "name": "process_video",
-          "start_time": "2026-07-10T12:14:43.311116+00:00",
-          "end_time": "2026-07-10T12:14:46.246979+00:00",
-          "total_seconds": 2.935863,
-          "details": {
-            "video_output_dir": "sample_videos/test_sound_scenes",
-            "success": true,
-            "original_scene_count": 38,
-            "final_scene_count": 30,
-            "removed_black_scenes": 0
-          }
-        },
-        {
-          "name": "read_scene_list",
-          "start_time": "2026-07-10T12:14:46.247263+00:00",
-          "end_time": "2026-07-10T12:14:46.247404+00:00",
-          "total_seconds": 0.000141,
-          "details": {
-            "csv_path": "sample_videos/test_sound_scenes/scenes_list.csv",
-            "num_scenes": 30
-          }
-        },
-        {
-          "name": "clip_audio_for_scenes",
-          "start_time": "2026-07-10T12:14:46.247903+00:00",
-          "end_time": "2026-07-10T12:21:55.919019+00:00",
-          "total_seconds": 429.671116,
-          "details": {
-            "audio_dir": "sample_videos/test_sound_scenes/clipped_audio",
-            "success": true,
-            "json_path": "sample_videos/test_sound_scenes/scenes_data.json"
-          }
-        }
-      ]
-    },
-    {
-      "video_path": "sample_videos/1860079-uhd_2560_1440_25fps.mp4",
-      "title": "Video 2",
-      "start_time": "2026-07-10T12:21:55.920395+00:00",
-      "end_time": "2026-07-10T12:21:56.883701+00:00",
-      "total_seconds": 0.963306,
-      "actions": [
-        {
-          "name": "extract_audio",
-          "start_time": "2026-07-10T12:21:55.920406+00:00",
-          "end_time": "2026-07-10T12:21:56.094777+00:00",
-          "total_seconds": 0.174371,
-          "details": {
-            "audio_output_path": "sample_videos/1860079-uhd_2560_1440_25fps.ogg",
-            "success": true,
-            "audio_path": null
-          }
-        },
-        {
-          "name": "process_video",
-          "start_time": "2026-07-10T12:21:56.095245+00:00",
-          "end_time": "2026-07-10T12:21:56.882891+00:00",
-          "total_seconds": 0.787646,
-          "details": {
-            "video_output_dir": "sample_videos/1860079-uhd_2560_1440_25fps_scenes",
-            "success": true,
-            "original_scene_count": 1,
-            "final_scene_count": 1,
-            "removed_black_scenes": 0
-          }
-        },
-        {
-          "name": "read_scene_list",
-          "start_time": "2026-07-10T12:21:56.883254+00:00",
-          "end_time": "2026-07-10T12:21:56.883365+00:00",
-          "total_seconds": 0.000111,
-          "details": {
-            "csv_path": "sample_videos/1860079-uhd_2560_1440_25fps_scenes/scenes_list.csv",
-            "num_scenes": 1
-          }
-        }
-      ]
-    },
-    {
-      "video_path": "sample_videos/3044693-uhd_3840_2160_24fps.mp4",
-      "title": "Video 3",
-      "start_time": "2026-07-10T12:21:56.884211+00:00",
-      "end_time": "2026-07-10T12:21:59.181408+00:00",
-      "total_seconds": 2.297197,
-      "actions": [
-        {
-          "name": "extract_audio",
-          "start_time": "2026-07-10T12:21:56.884220+00:00",
-          "end_time": "2026-07-10T12:21:56.977223+00:00",
-          "total_seconds": 0.093003,
-          "details": {
-            "audio_output_path": "sample_videos/3044693-uhd_3840_2160_24fps.ogg",
-            "success": true,
-            "audio_path": null
-          }
-        },
-        {
-          "name": "process_video",
-          "start_time": "2026-07-10T12:21:56.977643+00:00",
-          "end_time": "2026-07-10T12:21:59.180810+00:00",
-          "total_seconds": 2.203167,
-          "details": {
-            "video_output_dir": "sample_videos/3044693-uhd_3840_2160_24fps_scenes",
-            "success": true,
-            "original_scene_count": 1,
-            "final_scene_count": 1,
-            "removed_black_scenes": 0
-          }
-        },
-        {
-          "name": "read_scene_list",
-          "start_time": "2026-07-10T12:21:59.181101+00:00",
-          "end_time": "2026-07-10T12:21:59.181193+00:00",
-          "total_seconds": 9.2e-05,
-          "details": {
-            "csv_path": "sample_videos/3044693-uhd_3840_2160_24fps_scenes/scenes_list.csv",
-            "num_scenes": 1
-          }
-        }
-      ]
-    },
-    {
-      "video_path": "sample_videos/13825391-uhd_3840_2160_30fps.mp4",
-      "title": "Video 4",
-      "start_time": "2026-07-10T12:21:59.181694+00:00",
-      "end_time": "2026-07-10T12:22:00.893447+00:00",
-      "total_seconds": 1.711753,
-      "actions": [
-        {
-          "name": "extract_audio",
-          "start_time": "2026-07-10T12:21:59.181698+00:00",
-          "end_time": "2026-07-10T12:21:59.312279+00:00",
-          "total_seconds": 0.130581,
-          "details": {
-            "audio_output_path": "sample_videos/13825391-uhd_3840_2160_30fps.ogg",
-            "success": true,
-            "audio_path": null
-          }
-        },
-        {
-          "name": "process_video",
-          "start_time": "2026-07-10T12:21:59.312962+00:00",
-          "end_time": "2026-07-10T12:22:00.892668+00:00",
-          "total_seconds": 1.579706,
-          "details": {
-            "video_output_dir": "sample_videos/13825391-uhd_3840_2160_30fps_scenes",
-            "success": true,
-            "original_scene_count": 1,
-            "final_scene_count": 1,
-            "removed_black_scenes": 0
-          }
-        },
-        {
-          "name": "read_scene_list",
-          "start_time": "2026-07-10T12:22:00.893061+00:00",
-          "end_time": "2026-07-10T12:22:00.893147+00:00",
-          "total_seconds": 8.6e-05,
-          "details": {
-            "csv_path": "sample_videos/13825391-uhd_3840_2160_30fps_scenes/scenes_list.csv",
-            "num_scenes": 1
-          }
-        }
-      ]
-    },
-    {
       "video_path": "sample_videos/dune3.mp4",
-      "title": "Video 5",
-      "start_time": "2026-07-10T12:22:00.893755+00:00",
-      "end_time": "2026-07-10T12:31:25.806477+00:00",
-      "total_seconds": 564.912722,
+      "title": "Task v1",
+      "start_time": "2026-07-11T02:34:37.859740+00:00",
+      "end_time": "2026-07-11T02:43:26.667926+00:00",
+      "total_seconds": 528.808186,
       "actions": [
         {
           "name": "extract_audio",
-          "start_time": "2026-07-10T12:22:00.893759+00:00",
-          "end_time": "2026-07-10T12:22:04.601856+00:00",
-          "total_seconds": 3.708097,
+          "start_time": "2026-07-11T02:34:37.859744+00:00",
+          "end_time": "2026-07-11T02:34:41.346009+00:00",
+          "total_seconds": 3.486265,
           "details": {
             "audio_output_path": "sample_videos/dune3.ogg",
             "success": true,
@@ -206,9 +23,9 @@
         },
         {
           "name": "process_video",
-          "start_time": "2026-07-10T12:22:04.602380+00:00",
-          "end_time": "2026-07-10T12:22:08.654150+00:00",
-          "total_seconds": 4.05177,
+          "start_time": "2026-07-11T02:34:41.346332+00:00",
+          "end_time": "2026-07-11T02:34:44.875390+00:00",
+          "total_seconds": 3.529058,
           "details": {
             "video_output_dir": "sample_videos/dune3_scenes",
             "success": true,
@@ -219,9 +36,9 @@
         },
         {
           "name": "read_scene_list",
-          "start_time": "2026-07-10T12:22:08.654820+00:00",
-          "end_time": "2026-07-10T12:22:08.655002+00:00",
-          "total_seconds": 0.000182,
+          "start_time": "2026-07-11T02:34:44.875590+00:00",
+          "end_time": "2026-07-11T02:34:44.875720+00:00",
+          "total_seconds": 0.00013,
           "details": {
             "csv_path": "sample_videos/dune3_scenes/scenes_list.csv",
             "num_scenes": 39
@@ -229,9 +46,9 @@
         },
         {
           "name": "clip_audio_for_scenes",
-          "start_time": "2026-07-10T12:22:08.655956+00:00",
-          "end_time": "2026-07-10T12:31:25.805962+00:00",
-          "total_seconds": 557.150006,
+          "start_time": "2026-07-11T02:34:44.876184+00:00",
+          "end_time": "2026-07-11T02:43:26.667047+00:00",
+          "total_seconds": 521.790863,
           "details": {
             "audio_dir": "sample_videos/dune3_scenes/clipped_audio",
             "success": true,
