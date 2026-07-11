@@ -6,14 +6,29 @@ import subprocess
 
 from typing import Any
 
-from faster_whisper import WhisperModel
+import torch
+import whisper
 
-model_size = os.getenv("WHISPER_MODEL_SIZE", "large-v3")
+model_size = os.getenv("WHISPER_MODEL_SIZE", "small")
 
 # Use the ffmpeg binary found on PATH (works in Docker and in a venv where
 # venv/bin is on PATH). Falls back to the old hard-coded path for backward
 # compatibility only when no system ffmpeg is available.
 FFMPEG_PATH = shutil.which("ffmpeg") or "venv/bin/ffmpeg"
+
+
+def pick_whisper_device() -> str:
+    """Pick the best available torch device for Whisper.
+
+    Order of preference: CUDA > MPS (Apple Silicon) > ROCm > CPU.
+    """
+    if torch.cuda.is_available() and torch.version.cuda:
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    if torch.version.hip and torch.cuda.is_available():
+        return "cuda"  # PyTorch exposes ROCm as cuda:N on HIP builds
+    return "cpu"
 
 
 def has_audio_track(video_path: str) -> bool:
@@ -56,16 +71,25 @@ def timecode_to_seconds(tc: str) -> float:
     return int(h) * 3600 + int(m) * 60 + float(s)
 
 
-def clip_asr(audio_path: str, output_path: str | None = None, model: WhisperModel | None = None) -> str:
+def load_whisper_model(model_name: str | None = None):
+    """Load and return an OpenAI Whisper model on the best available device."""
+    name = model_name or model_size
+    device = pick_whisper_device()
+    print(f"Loading Whisper model: {name} on device={device}")
+    return whisper.load_model(name, device=device)
+
+
+def clip_asr(audio_path: str, output_path: str | None = None, model=None) -> str:
     """Run ASR on a single audio clip. Optionally save the transcript to a text file.
 
     Returns the transcript string.
     """
     if model is None:
-        model = WhisperModel(model_size, compute_type="int8")
-    segments, info = model.transcribe(audio_path, beam_size=5)
-    print("Detected language '%s' with probability %f" % (info.language, info.language_probability))
-    transcript = "\n".join([segment.text for segment in segments])
+        model = load_whisper_model()
+    result = model.transcribe(audio_path)
+    language = result.get("language", "unknown")
+    print(f"Detected language: {language}")
+    transcript = "\n".join(segment["text"].strip() for segment in result.get("segments", []))
     if output_path:
         with open(output_path, "w", encoding="utf-8") as f:
             f.write(transcript)
@@ -82,7 +106,7 @@ def build_scenes_data(
     video_out_path: str,
     scene_list: list[dict],
     audio_path: str | None = None,
-    model: WhisperModel | None = None,
+    model=None,
 ) -> dict[str, str]:
     """Build scenes_data.json for a video, with or without audio.
 
@@ -97,7 +121,7 @@ def build_scenes_data(
 
     whisper_model = None
     if audio_path:
-        whisper_model = model or WhisperModel(model_size, compute_type="int8")
+        whisper_model = model or load_whisper_model()
 
     scenes_data = []
     for scene in scene_list:

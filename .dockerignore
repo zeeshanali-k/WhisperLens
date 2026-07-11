@@ -21,7 +21,8 @@ pipeline_logs.json
 Dockerfile
 docker-compose.yml
 .docker/
-docker/*.sh
 !.dockerignore
 README.md
 *.md
+# Do not ignore the vendored Ollama archive; the Dockerfile copies it.
+!ollama-linux-amd64.tar.zst

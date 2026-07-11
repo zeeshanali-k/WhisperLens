@@ -23,7 +23,7 @@ Track 2 submission for the AMD Developer Hackathon (ACT II): a containerized vid
 |-----------|----------------|---------|
 | Scene detection | [PySceneDetect](https://www.scenedetect.com/) (`scenedetect`) | Detect scene boundaries in video |
 | Audio extraction / clipping | [FFmpeg](https://ffmpeg.org/) | Extract and clip audio per scene |
-| Speech-to-text | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Transcribe audio clips |
+| Speech-to-text | [openai-whisper](https://github.com/openai/whisper) | Transcribe audio clips |
 | Vision-Language Model | Ollama local model (default `gemma4:e2b`) or Fireworks AI OpenAI-compatible API | Summarize scenes from frames + transcript, generate styled captions |
 | Image preprocessing | Pillow | Resize + base64 encode frames before sending to VLM |
 | HTTP client | `requests` | Ollama `/api/chat` endpoint |
@@ -58,7 +58,7 @@ Track 2 submission for the AMD Developer Hackathon (ACT II): a containerized vid
        ▼
 ┌─────────────────┐
 │  Transcribe     │
-│  (faster-whisper│
+│  (openai-whisper│
 │  → scenes_data) │
 └─────────────────┘
        │
@@ -81,7 +81,7 @@ Track 2 submission for the AMD Developer Hackathon (ACT II): a containerized vid
 
 ```
 .
-├── audio_extraction.py          # Audio extraction, clipping, and Whisper ASR
+├── audio_extraction.py          # Audio extraction, clipping, and OpenAI Whisper ASR
 ├── main.py                      # Full orchestration entry point
 ├── pipeline_log.py              # JSON timing/logger utility
 ├── requirements.txt             # Local Python dependencies
@@ -369,7 +369,7 @@ docker compose exec video-captioning /app/docker/run_pipeline.sh
 ## Notes and Gotchas
 
 - **Image size limit**: the submission image must not exceed 10 GB. If it is too large, try a smaller Whisper model (`medium` or `small`) or a smaller Ollama quantization.
-- **Model download**: the Dockerfile bakes both the Whisper ASR model and the Ollama VLM model into the image so the container does not need network access at runtime.
+- **Model download**: the Dockerfile bakes both the OpenAI Whisper ASR model and the Ollama VLM model into the image so the container does not need network access at runtime.
 - **Apple Silicon builds**: always use `--platform linux/amd64`; the judging VM runs on AMD64.
 - **Auto-run warning**: the default entrypoint keeps the container alive (`AUTO_RUN_PIPELINE=0`). The final submitted image must set `AUTO_RUN_PIPELINE=1` or the harness will time out without producing `results.json`.
 - **FFmpeg**: `audio_extraction.py` uses the `ffmpeg` binary found on `PATH`. In the Docker image this is the system `ffmpeg`.

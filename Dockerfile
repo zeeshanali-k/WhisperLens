@@ -34,11 +34,11 @@ FROM python:3.11-slim-bookworm
 
 # Ollama model to bake into the image. Override at build time, e.g.:
 #   --build-arg OLLAMA_MODEL=gemma4:e4b
-ARG OLLAMA_MODEL=gemma4:e2b
+ARG OLLAMA_MODEL=moondream:latest
 ENV OLLAMA_MODEL=${OLLAMA_MODEL}
 
 # Whisper ASR model size. Use a smaller value (e.g. medium) to shrink the image.
-ARG WHISPER_MODEL_SIZE=large-v3
+ARG WHISPER_MODEL_SIZE=small
 ENV WHISPER_MODEL_SIZE=${WHISPER_MODEL_SIZE}
 
 # Default to setup-only mode. Set AUTO_RUN_PIPELINE=1 to run the pipeline on startup.
@@ -63,10 +63,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
     build-essential \
+    zstd \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Ollama.
-RUN curl -fsSL https://ollama.com/install.sh | sh
+# Install Ollama from a vendored archive placed in the repository root.
+# Download it first on the host with:
+#   curl -L -o ollama-linux-amd64.tar.zst https://ollama.com/download/ollama-linux-amd64.tar.zst
+COPY ollama-linux-amd64.tar.zst /tmp/ollama-linux-amd64.tar.zst
+RUN tar --zstd -xvf /tmp/ollama-linux-amd64.tar.zst -C /usr/local && \
+    rm /tmp/ollama-linux-amd64.tar.zst
 
 WORKDIR /app
 
@@ -83,10 +88,10 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements-docker.txt && \
     rm -rf /root/.cache/pip
 
-# Pre-download the Whisper ASR model so the container does not need network at runtime.
+# Pre-download the OpenAI Whisper ASR model so the container does not need network at runtime.
 RUN python - <<PY
-from faster_whisper import WhisperModel
-WhisperModel("${WHISPER_MODEL_SIZE}", compute_type="int8")
+import whisper
+whisper.load_model("${WHISPER_MODEL_SIZE}")
 PY
 
 # Pre-pull the Ollama VLM model so the container does not need network at runtime.

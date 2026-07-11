@@ -66,13 +66,15 @@ SCENE_SUMMARY_SYSTEM_PROMPT = (
 )
 
 CAPTION_SYSTEM_PROMPT = (
-    "You are a creative video captioning assistant. Given a sequence of scene "
-    "summaries from a video, generate one caption per requested style. Each "
-    "caption should accurately reflect the video content and match the requested "
-    "tone. Keep captions concise. " #(under 200 characters each)
-    "Return ONLY a compact JSON object mapping each style name to its caption string, "
-    "with no line breaks inside strings. Do not include markdown formatting, explanations, "
-    "or any other text."
+    "You are a creative video captioning assistant. You are given a sequence of scene "
+    "summaries from ONE video. Write ONE single caption for the ENTIRE video in each "
+    "requested style. Do NOT describe individual scenes. Synthesize all scenes into a "
+    "coherent caption that captures the overall video. "
+    "Each caption should accurately reflect the full video content and match the requested "
+    "tone. Keep captions concise (1-3 sentences). "
+    "Return ONLY a compact, single-line JSON object mapping each style name to its caption string, "
+    "with no line breaks, markdown, explanations, or any other text outside the JSON object. "
+    "Example: {\"formal\": \"...\", \"sarcastic\": \"...\", \"humorous_tech\": \"...\", \"humorous_non_tech\": \"...\"}"
 )
 
 
@@ -234,8 +236,8 @@ def build_scene_summary_prompt(scene: dict[str, Any]) -> str:
 
 def build_caption_prompt(scene_summaries: list[str], styles: list[str]) -> str:
     """Build the user-text portion of the final styled-caption request."""
-    summaries_text = "\n\n".join(
-        f"Scene {i + 1}: {summary}" for i, summary in enumerate(scene_summaries)
+    summaries_text = "\n".join(
+        f"{i + 1}. {summary}" for i, summary in enumerate(scene_summaries)
     )
 
     style_lines = []
@@ -245,13 +247,17 @@ def build_caption_prompt(scene_summaries: list[str], styles: list[str]) -> str:
     style_lines_text = "\n".join(style_lines)
 
     return (
+        "Below are summaries of all scenes from a single video. "
+        "Write ONE caption for the WHOLE video in each requested style. "
+        "Do NOT list or describe individual scenes. Synthesize everything into a single, "
+        "coherent caption per style that represents the overall video.\n\n"
         "Scene summaries:\n"
         f"{summaries_text}\n\n"
-        "Requested styles:\n"
+        "Requested styles (one caption per style for the entire video):\n"
         f"{style_lines_text}\n\n"
         "Return ONLY a JSON object like:\n"
         '{"formal": "...", "sarcastic": "...", "humorous_tech": "...", "humorous_non_tech": "..."}\n'
-        "Make sure every requested style appears as a top-level key."
+        "Every requested style must be a top-level key. No extra text."
     )
 
 
@@ -319,16 +325,19 @@ def parse_caption_response(text: str, styles: list[str]) -> dict[str, str]:
     captions: dict[str, Any] | None = None
     parse_error: Exception | None = None
 
+    # Normalize the response to improve parsing robustness.
+    normalized = re.sub(r"\n\s*", " ", text.strip())
+
     # 1. Try the standard balanced JSON extractor.
     try:
-        json_str = extract_json_object(text)
+        json_str = extract_json_object(normalized)
         captions = json.loads(json_str)
     except (ValueError, json.JSONDecodeError) as exc:
         parse_error = exc
 
     # 2. If that failed, try to repair truncated JSON.
     if captions is None:
-        repaired = _repair_truncated_json(text)
+        repaired = _repair_truncated_json(normalized)
         if repaired:
             try:
                 captions = json.loads(repaired)
@@ -337,7 +346,7 @@ def parse_caption_response(text: str, styles: list[str]) -> dict[str, str]:
 
     # 3. Last resort: regex extraction of whatever style values are present.
     if captions is None:
-        regex_captions = _extract_style_values_regex(text, styles)
+        regex_captions = _extract_style_values_regex(normalized, styles)
         if regex_captions:
             print(
                 f"Warning: VLM response was not valid JSON; extracted {len(regex_captions)}/{len(styles)} "

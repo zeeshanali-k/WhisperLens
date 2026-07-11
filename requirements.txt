@@ -1,7 +1,7 @@
 scenedetect
 torch
 torchaudio
-faster-whisper
+openai-whisper
 openai
 python-dotenv
 requests

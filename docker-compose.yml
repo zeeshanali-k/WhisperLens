@@ -5,12 +5,12 @@ services:
       dockerfile: Dockerfile
       args:
         # Change the model tag here or at build time.
-        OLLAMA_MODEL: gemma4:e2b
-        WHISPER_MODEL_SIZE: large-v3
+        OLLAMA_MODEL: moondream:latest #gemma4:e2b
+        WHISPER_MODEL_SIZE: small #large-v3-turbo
         # Default PyTorch wheel: ROCm 6.2 for AMD GPUs.
         # Override with cu124 for NVIDIA or cpu for CPU-only.
         TORCH_INDEX_URL: https://download.pytorch.org/whl/rocm6.2
-    image: video-captioning:latest
+    image: whisper-lens:latest
     platform: linux/amd64
     volumes:
       # Mount a local input directory containing tasks.json.
@@ -21,7 +21,7 @@ services:
       # Override any pipeline/VLM setting at runtime if needed.
       - VLM_PROVIDER=ollama
       - OLLAMA_BASE_URL=http://localhost:11434
-      - OLLAMA_MODEL=gemma4:e2b
+      - OLLAMA_MODEL=moondream:latest
       - VLM_MAX_IMAGE_SIZE=512
       - TASKS_PATH=/input/tasks.json
       - RESULTS_PATH=/output/results.json

@@ -1,7 +1,7 @@
 # PyTorch is installed separately in the Dockerfile so the wheel index
 # (ROCm / CUDA / CPU) can be selected at build time.
 scenedetect
-faster-whisper
+openai-whisper
 openai
 python-dotenv
 requests
