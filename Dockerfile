@@ -65,6 +65,23 @@ ENV RESULTS_PATH=/output/results.json
 ENV VLM_PROVIDER=ollama
 ENV OLLAMA_BASE_URL=http://localhost:11434
 
+# Install Ollama from a vendored archive placed in the repository root.
+# Download it first on the host with:
+#   curl -L -o ollama-linux-amd64.tar.zst https://ollama.com/download/ollama-linux-amd64.tar.zst
+COPY ollama-linux-amd64.tar.zst /tmp/ollama-linux-amd64.tar.zst
+RUN tar --zstd -xvf /tmp/ollama-linux-amd64.tar.zst -C /usr/local && \
+    rm /tmp/ollama-linux-amd64.tar.zst && \
+    rm -rf /usr/local/lib/ollama/cuda* 2>/dev/null || true
+
+# Copy the install helpers early so they are available for vendored model installation.
+COPY docker/install_ollama_model.sh /tmp/install_ollama_model.sh
+COPY docker/install_whisper_model.sh /tmp/install_whisper_model.sh
+
+WORKDIR /app
+
+# Copy requirements before installing so pip can find them.
+COPY requirements.txt requirements-docker.txt ./
+
 # Install system dependencies and Python packages in one layer, then remove
 # build-only packages so they don't bloat the final image.
 RUN apt-get update && \
@@ -84,8 +101,10 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy application code so the vendored-model scripts and fallback downloader can
-# use it.
+# use it. Then remove the vendored Ollama archive that .dockerignore keeps in the
+# build context; it was already extracted above and must not linger in /app.
 COPY . /app/
+RUN rm -f /app/ollama-linux-amd64.tar.zst
 
 # Vendored model directories on the host, exposed via BuildKit build contexts.
 # Usage:

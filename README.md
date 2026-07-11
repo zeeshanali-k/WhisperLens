@@ -526,7 +526,7 @@ docker compose exec video-captioning /app/docker/run_pipeline.sh
 
 ## Notes and Gotchas
 
-- **Image size limit**: the submission image must not exceed 10 GB. If it is too large, try a smaller whisper.cpp model (`ggml-tiny.bin` or `ggml-base.bin`) or a smaller Ollama quantization.
+- **Image size limit**: the submission image must not exceed 10 GB. The Dockerfile removes build tools after package installation, drops CUDA-only Ollama runners (keeps CPU and ROCm), and deletes the vendored Ollama archive after extraction. If the image is still too large, use a smaller Ollama quantization or a smaller whisper.cpp model.
 - **Model download**: the Dockerfile bakes both the whisper.cpp GGML model and the Ollama VLM model into the image so the container does not need network access at runtime.
 - **Apple Silicon builds**: always use `--platform linux/amd64`; the judging VM runs on AMD64.
 - **Auto-run warning**: the default entrypoint keeps the container alive (`AUTO_RUN_PIPELINE=0`). The final submitted image must set `AUTO_RUN_PIPELINE=1` or the harness will time out without producing `results.json`.
