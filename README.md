@@ -131,6 +131,7 @@ All configuration is via environment variables (or `.env`):
 | `FIREWORKS_BASE_URL` | `https://api.fireworks.ai/inference/v1` | Fireworks endpoint |
 | `FIREWORKS_MODEL` | `accounts/fireworks/models/gemma3-4b-it` | Fireworks model path |
 | `VLM_MAX_IMAGE_SIZE` | `512` | Longest edge for frames sent to VLM |
+| `OLLAMA_REQUEST_TIMEOUT` | `600` | Timeout in seconds for Ollama `/api/chat` requests |
 | `WHISPER_CPP_MODEL` | `base` | whisper.cpp GGML model file or built-in name |
 | `WHISPER_CPP_BINDING` | `auto` | `auto`, `pywhispercpp`, `whisper-cpp-python`, or `cli` |
 | `WHISPER_CPP_BIN` | — | Path to `whisper-cli`/`main` binary (required for `cli` binding) |

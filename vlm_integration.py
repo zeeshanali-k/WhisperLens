@@ -49,6 +49,7 @@ FIREWORKS_MODEL = os.getenv(
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3-vl:8b")
+OLLAMA_REQUEST_TIMEOUT = int(os.getenv("OLLAMA_REQUEST_TIMEOUT", "600"))
 
 STYLE_DESCRIPTIONS = {
     "formal": "Professional, objective, factual tone.",
@@ -209,7 +210,7 @@ class OllamaVLMClient(BaseVLMClient):
         response = requests.post(
             f"{self._base_url}/api/chat",
             json=payload,
-            timeout=300,
+            timeout=OLLAMA_REQUEST_TIMEOUT,
         )
         response.raise_for_status()
         data = response.json()
