@@ -1,6 +1,15 @@
 #!/bin/bash
-# Container entrypoint: start Ollama, wait for it, then run the captioning pipeline.
+# Container entrypoint: start Ollama and then either run the pipeline or wait.
+#
+# Environment variables:
+#   AUTO_RUN_PIPELINE=0  -> start Ollama and keep the container alive (default).
+#   AUTO_RUN_PIPELINE=1  -> start Ollama, run the pipeline, then exit.
+#
+# You can also pass a custom command to docker run, e.g.:
+#   docker run --rm <image> /app/docker/run_pipeline.sh
 set -e
+
+AUTO_RUN_PIPELINE="${AUTO_RUN_PIPELINE:-0}"
 
 echo "Starting Ollama server..."
 ollama serve &
@@ -33,7 +42,19 @@ if [ -n "$OLLAMA_MODEL" ]; then
     ollama pull "$OLLAMA_MODEL" || true
 fi
 
-echo "Running video captioning pipeline..."
-python /app/main.py
+# If a command was explicitly passed to docker run, execute it instead of the default behavior.
+if [ $# -gt 0 ]; then
+    echo "Executing provided command: $*"
+    exec "$@"
+fi
 
-echo "Pipeline finished. Results written to $RESULTS_PATH"
+if [ "$AUTO_RUN_PIPELINE" = "1" ]; then
+    echo "Running video captioning pipeline..."
+    /app/docker/install_torch.sh || true
+    python /app/main.py
+    echo "Pipeline finished. Results written to ${RESULTS_PATH:-/output/results.json}"
+else
+    echo "AUTO_RUN_PIPELINE=0: container is staying alive. Run /app/docker/run_pipeline.sh to execute the pipeline."
+    # Keep the container alive so judges can exec in or mount videos after startup.
+    wait "$SERVE_PID"
+fi

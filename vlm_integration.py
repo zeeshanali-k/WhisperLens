@@ -56,11 +56,11 @@ STYLE_DESCRIPTIONS = {
     "humorous_tech": "Funny, with technology or programming references.",
     "humorous_non_tech": "Funny, everyday humour with no technical jargon.",
 }
-
+#(1-3 sentences) but
 SCENE_SUMMARY_SYSTEM_PROMPT = (
     "You are a video scene understanding assistant. Summarize the following "
     "video scene based on the provided frames and audio transcription. Be concise "
-    "(1-3 sentences) but include key visual details, actions, setting, people, "
+    "and include key visual details, actions, setting, people, "
     "objects, and any relevant audio context. If the transcription is empty, "
     "describe only what is visible."
 )
@@ -69,8 +69,10 @@ CAPTION_SYSTEM_PROMPT = (
     "You are a creative video captioning assistant. Given a sequence of scene "
     "summaries from a video, generate one caption per requested style. Each "
     "caption should accurately reflect the video content and match the requested "
-    "tone. Return ONLY a JSON object mapping each style name to its caption string. "
-    "Do not include markdown formatting, explanations, or any other text."
+    "tone. Keep captions concise. " #(under 200 characters each)
+    "Return ONLY a compact JSON object mapping each style name to its caption string, "
+    "with no line breaks inside strings. Do not include markdown formatting, explanations, "
+    "or any other text."
 )
 
 
@@ -103,7 +105,13 @@ class BaseVLMClient(ABC):
     """Abstract interface for a vision-language model chat client."""
 
     @abstractmethod
-    def chat(self, system_prompt: str, user_text: str, images: list[str] | None = None) -> str:
+    def chat(
+        self,
+        system_prompt: str,
+        user_text: str,
+        images: list[str] | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
         """Send a chat request and return the model's text response."""
         ...
 
@@ -126,7 +134,13 @@ class FireworksVLMClient(BaseVLMClient):
         )
         self._model = model or FIREWORKS_MODEL
 
-    def chat(self, system_prompt: str, user_text: str, images: list[str] | None = None) -> str:
+    def chat(
+        self,
+        system_prompt: str,
+        user_text: str,
+        images: list[str] | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
         images = images or []
         content: list[dict[str, Any]] = [{"type": "text", "text": user_text}]
         for b64 in images:
@@ -143,7 +157,7 @@ class FireworksVLMClient(BaseVLMClient):
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": content},
             ],
-            max_tokens=500,
+            max_tokens=max_tokens or 500,
         )
         return response.choices[0].message.content or ""
 
@@ -155,7 +169,13 @@ class OllamaVLMClient(BaseVLMClient):
         self._base_url = (base_url or OLLAMA_BASE_URL).rstrip("/")
         self._model = model or OLLAMA_MODEL
 
-    def chat(self, system_prompt: str, user_text: str, images: list[str] | None = None) -> str:
+    def chat(
+        self,
+        system_prompt: str,
+        user_text: str,
+        images: list[str] | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
         images = images or []
         payload = {
             "model": self._model,
@@ -164,7 +184,7 @@ class OllamaVLMClient(BaseVLMClient):
                 {"role": "user", "content": user_text, "images": images},
             ],
             "stream": False,
-            "options": {"num_predict": 500},
+            "options": {"num_predict": max_tokens or 500},
         }
         response = requests.post(
             f"{self._base_url}/api/chat",
@@ -260,13 +280,75 @@ def extract_json_object(text: str) -> str:
     raise ValueError("Unbalanced JSON object in response.")
 
 
+def _extract_style_values_regex(text: str, styles: list[str]) -> dict[str, str]:
+    """Best-effort regex extraction of style captions from a malformed response."""
+    result: dict[str, str] = {}
+    for style in styles:
+        # Match "style": "..." allowing the value to span multiple lines.
+        pattern = rf'"{re.escape(style)}"\s*:\s*"(.*?)"(?:\s*,|\s*}}|\Z)'
+        match = re.search(pattern, text, re.DOTALL)
+        if match:
+            value = match.group(1).replace('\\"', '"').replace('\\\\', '\\')
+            value = re.sub(r"\s+", " ", value).strip()
+            if value:
+                result[style] = value
+    return result
+
+
+def _repair_truncated_json(text: str) -> str | None:
+    """Try to repair a JSON object that was cut off mid-value.
+
+    Returns a repaired JSON string, or None if no repair is possible.
+    """
+    # Strip trailing noise and find the last complete key:value pair.
+    text = text.strip().rstrip(",")
+    # If the text ends inside a string value, try to close it and the object.
+    # Heuristic: remove any trailing incomplete string content after the last
+    # fully closed quoted value.
+    repaired = re.sub(r'"[^"]*$', '"}', text)
+    if repaired != text:
+        return repaired
+    # If the text ends with an open brace and some keys, just close it.
+    if text.endswith('{"') or re.search(r':\s*"[^"]*$', text):
+        return text + '"}'
+    return None
+
+
 def parse_caption_response(text: str, styles: list[str]) -> dict[str, str]:
     """Parse the VLM response into a {style: caption} dict."""
+    captions: dict[str, Any] | None = None
+    parse_error: Exception | None = None
+
+    # 1. Try the standard balanced JSON extractor.
     try:
         json_str = extract_json_object(text)
         captions = json.loads(json_str)
     except (ValueError, json.JSONDecodeError) as exc:
-        raise ValueError(f"Could not parse caption JSON: {exc}\nResponse was:\n{text}") from exc
+        parse_error = exc
+
+    # 2. If that failed, try to repair truncated JSON.
+    if captions is None:
+        repaired = _repair_truncated_json(text)
+        if repaired:
+            try:
+                captions = json.loads(repaired)
+            except json.JSONDecodeError:
+                pass
+
+    # 3. Last resort: regex extraction of whatever style values are present.
+    if captions is None:
+        regex_captions = _extract_style_values_regex(text, styles)
+        if regex_captions:
+            print(
+                f"Warning: VLM response was not valid JSON; extracted {len(regex_captions)}/{len(styles)} "
+                "style captions with regex."
+            )
+            captions = regex_captions
+
+    if captions is None:
+        raise ValueError(
+            f"Could not parse caption JSON: {parse_error}\nResponse was:\n{text}"
+        ) from parse_error
 
     if not isinstance(captions, dict):
         raise ValueError(f"Expected JSON object, got {type(captions).__name__}")
@@ -353,7 +435,7 @@ def process_video_captions(
     # 2. Final styled captions from the combined summaries.
     print("Generating styled captions...")
     user_text = build_caption_prompt(summaries, styles)
-    response_text = client.chat(CAPTION_SYSTEM_PROMPT, user_text)
+    response_text = client.chat(CAPTION_SYSTEM_PROMPT, user_text, max_tokens=1500)
     return parse_caption_response(response_text, styles)
 
 

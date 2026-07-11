@@ -4,6 +4,8 @@ import os
 import shutil
 import subprocess
 
+from typing import Any
+
 from faster_whisper import WhisperModel
 
 model_size = os.getenv("WHISPER_MODEL_SIZE", "large-v3")
@@ -76,6 +78,65 @@ def find_scene_image_paths(video_out_path: str, scene_number: int) -> list[str]:
     return sorted(glob.glob(pattern))
 
 
+def build_scenes_data(
+    video_out_path: str,
+    scene_list: list[dict],
+    audio_path: str | None = None,
+    model: WhisperModel | None = None,
+) -> dict[str, str]:
+    """Build scenes_data.json for a video, with or without audio.
+
+    If ``audio_path`` is provided, each scene gets a clipped audio file and a
+    transcription. Otherwise, ``audio_clip`` is null and ``transcription`` is
+    an empty string.
+
+    Returns the output directory path for clipped audio (if any) and the JSON path.
+    """
+    audio_dir = os.path.join(video_out_path, "clipped_audio")
+    os.makedirs(audio_dir, exist_ok=True)
+
+    whisper_model = None
+    if audio_path:
+        whisper_model = model or WhisperModel(model_size, compute_type="int8")
+
+    scenes_data = []
+    for scene in scene_list:
+        scene_number = int(scene["Scene Number"])
+        start_time = timecode_to_seconds(scene["Start Timecode"])
+        end_time = timecode_to_seconds(scene["End Timecode"])
+        image_paths = find_scene_image_paths(video_out_path, scene_number)
+
+        scene_entry: dict[str, Any] = {
+            "scene_number": scene_number,
+            "start_timecode": scene["Start Timecode"],
+            "end_timecode": scene["End Timecode"],
+            "images": [os.path.relpath(p, video_out_path) for p in image_paths],
+            "transcription": "",
+        }
+
+        if audio_path:
+            output_filename = f"scene_{scene_number:03d}.ogg"
+            output_path = os.path.join(audio_dir, output_filename)
+            split_audio_segment(audio_path, start_time, end_time, output_path)
+            transcript = clip_asr(output_path, model=whisper_model)
+            scene_entry["audio_clip"] = os.path.relpath(output_path, video_out_path)
+            scene_entry["transcription"] = transcript
+        else:
+            scene_entry["audio_clip"] = None
+
+        scenes_data.append(scene_entry)
+
+    json_path = os.path.join(video_out_path, "scenes_data.json")
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(scenes_data, f, indent=2, ensure_ascii=False)
+    print(f"Scene data JSON saved to: {json_path}")
+
+    if audio_path:
+        print(f"Clipped audio saved to: {audio_dir}")
+        return {"audio_dir": audio_dir, "json_path": json_path}
+    return {"json_path": json_path}
+
+
 def clip_audio_for_scenes(audio_path: str, video_out_path: str, scene_list: list[dict]) -> dict[str, str]:
     """Clip audio into one file per scene, transcribe each, and write a JSON file.
 
@@ -85,36 +146,4 @@ def clip_audio_for_scenes(audio_path: str, video_out_path: str, scene_list: list
 
     Returns the output directory path for clipped audio.
     """
-    audio_dir = os.path.join(video_out_path, "clipped_audio")
-    os.makedirs(audio_dir, exist_ok=True)
-
-    model = WhisperModel(model_size, compute_type="int8")
-
-    scenes_data = []
-    for scene in scene_list:
-        scene_number = int(scene["Scene Number"])
-        start_time = timecode_to_seconds(scene["Start Timecode"])
-        end_time = timecode_to_seconds(scene["End Timecode"])
-        output_filename = f"scene_{scene_number:03d}.ogg"
-        output_path = os.path.join(audio_dir, output_filename)
-        split_audio_segment(audio_path, start_time, end_time, output_path)
-
-        transcript = clip_asr(output_path, model=model)
-        image_paths = find_scene_image_paths(video_out_path, scene_number)
-
-        scenes_data.append({
-            "scene_number": scene_number,
-            "start_timecode": scene["Start Timecode"],
-            "end_timecode": scene["End Timecode"],
-            "audio_clip": os.path.relpath(output_path, video_out_path),
-            "images": [os.path.relpath(p, video_out_path) for p in image_paths],
-            "transcription": transcript,
-        })
-
-    json_path = os.path.join(video_out_path, "scenes_data.json")
-    with open(json_path, "w", encoding="utf-8") as f:
-        json.dump(scenes_data, f, indent=2, ensure_ascii=False)
-    print(f"Scene data JSON saved to: {json_path}")
-
-    print(f"Clipped audio saved to: {audio_dir}")
-    return {"audio_dir": audio_dir, "json_path": json_path}
+    return build_scenes_data(video_out_path, scene_list, audio_path=audio_path)

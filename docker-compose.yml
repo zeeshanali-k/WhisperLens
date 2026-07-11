@@ -7,6 +7,9 @@ services:
         # Change the model tag here or at build time.
         OLLAMA_MODEL: gemma4:e2b
         WHISPER_MODEL_SIZE: large-v3
+        # Default PyTorch wheel: ROCm 6.2 for AMD GPUs.
+        # Override with cu124 for NVIDIA or cpu for CPU-only.
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/rocm6.2
     image: video-captioning:latest
     platform: linux/amd64
     volumes:
@@ -22,5 +25,26 @@ services:
       - VLM_MAX_IMAGE_SIZE=512
       - TASKS_PATH=/input/tasks.json
       - RESULTS_PATH=/output/results.json
-    # 10 minutes matches the hackathon runtime limit.
+      # Set to 1 to run the pipeline automatically on startup (required for submission).
+      - AUTO_RUN_PIPELINE=0
+      # Allow runtime reinstallation of torch for a mismatched GPU (requires network).
+      - TORCH_RUNTIME_FALLBACK=0
+    # Keep container alive in setup mode. Override with `command: []` to use the image default.
     command: []
+    stdin_open: true
+    tty: true
+    # GPU passthrough (uncomment the block matching your host):
+    # AMD ROCm:
+    # devices:
+    #   - /dev/kfd:/dev/kfd
+    #   - /dev/dri:/dev/dri
+    # NVIDIA CUDA:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    # 10 minutes matches the hackathon runtime limit.
+    # stop_grace_period: 10m

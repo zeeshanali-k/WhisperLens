@@ -69,5 +69,5 @@ def download_task_videos():
 if __name__ == "__main__":
     ensure_tasks_json()
     download_task_videos()
-    vcp.load_videos_and_start()
+    vcp.load_videos_from_tasks_and_start(tasks_path=TASKS_PATH)
     generate_results(tasks_path=TASKS_PATH, output_path=RESULTS_PATH)
