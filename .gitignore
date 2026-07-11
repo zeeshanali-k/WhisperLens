@@ -13,3 +13,4 @@ pipeline_logs.json
 .mypy_cache
 .ruff_cache
 Participant Guide_ AMD Developer Hackathon (ACT II).pdf
+ollama-linux-amd64.tar.zst
