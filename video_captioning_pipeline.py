@@ -1,9 +1,11 @@
+import json
 import os
+from pathlib import Path
 
 from scenedetect import open_video, SceneManager, AdaptiveDetector, StatsManager
 from scenedetect.scene_manager import save_images, write_scene_list
 
-from audio_extraction import extract_audio, clip_audio_for_scenes
+from audio_extraction import extract_audio, clip_audio_for_scenes, build_scenes_data
 from pipeline_log import PipelineLogger
 from video import (
     Video,
@@ -27,7 +29,35 @@ WINDOW_WIDTH = 5
 BLACK_FRAME_THRESHOLD = 10.0
 
 
+def process_task(task: dict, logger: PipelineLogger):
+    """Process a single video task defined by the hackathon tasks.json."""
+    video_url = task["video_url"]
+    video_path = video_url if not video_url.startswith("http") else f"sample_videos/{Path(video_url).name}"
+    title = f"Task {task['task_id']}"
+
+    video = Video(video_path, title)
+    return process(video, logger)
+
+
+def process_from_tasks(tasks_path: str | Path, logger: PipelineLogger):
+    """Process only the videos referenced by tasks.json."""
+    with open(tasks_path, "r", encoding="utf-8") as f:
+        tasks = json.load(f)
+
+    for task in tasks:
+        print(f"Processing task {task.get('task_id', '?')}...")
+        process_task(task, logger)
+
+
+def load_vids():
+    """Return Video objects for every .mp4 in sample_videos/."""
+    if os.path.exists("sample_videos") or os.mkdir("sample_videos"):
+        all_files = [f for f in os.listdir("sample_videos") if f.endswith(".mp4")]
+        return [Video(f"sample_videos/{f}", f"Video {i+1}") for i, f in enumerate(all_files)]
+    return []
+
 def load_videos_and_start():
+    """Legacy entry point: process every video in sample_videos/."""
     logger = PipelineLogger()
     logger.start_pipeline()
     try:
@@ -40,12 +70,14 @@ def load_videos_and_start():
         logger.end_pipeline()
 
 
-def load_vids():
-    if os.path.exists("sample_videos") or os.mkdir("sample_videos"):
-        all_files = [f for f in os.listdir("sample_videos") if f.endswith(".mp4")]
-        vids = [Video(f"sample_videos/{f}", f"Video {i+1}") for i, f in enumerate(all_files)]
-        return vids
-    return []
+def load_videos_from_tasks_and_start(tasks_path: str | Path = "input/tasks.json"):
+    """Main entry point for the hackathon: process only tasks.json videos."""
+    logger = PipelineLogger()
+    logger.start_pipeline()
+    try:
+        process_from_tasks(tasks_path, logger)
+    finally:
+        logger.end_pipeline()
 
 
 def process(video, logger: PipelineLogger):
@@ -84,6 +116,14 @@ def process(video, logger: PipelineLogger):
             try:
                 clip_result = clip_audio_for_scenes(audio_path, video_output_dir, scene_list)
                 logger.end_action({"success": True, **clip_result})
+            except Exception as e:
+                logger.end_action({"success": False, "error": str(e)})
+                raise
+        else:
+            logger.start_action("build_scenes_data_no_audio", {})
+            try:
+                scenes_result = build_scenes_data(video_output_dir, scene_list)
+                logger.end_action({"success": True, **scenes_result})
             except Exception as e:
                 logger.end_action({"success": False, "error": str(e)})
                 raise

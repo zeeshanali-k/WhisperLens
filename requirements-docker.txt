@@ -1,0 +1,9 @@
+# PyTorch is no longer required because ASR now uses whisper.cpp instead of
+# openai-whisper. The whisper.cpp Python binding (pywhispercpp) is installed
+# directly from PyPI.
+scenedetect
+pywhispercpp
+openai
+python-dotenv
+requests
+Pillow

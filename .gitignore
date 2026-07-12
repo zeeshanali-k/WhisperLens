@@ -1,3 +1,19 @@
 sample_videos
 __pycache__
-__pycache__
+venv
+.env
+.env.local
+input
+output
+pipeline_logs.json
+*.log
+.DS_Store
+*.egg-info
+.pytest_cache
+.mypy_cache
+.ruff_cache
+Participant Guide_ AMD Developer Hackathon (ACT II).pdf
+ollama-linux-amd64.tar.zst
+vendor
+ollama-linux-amd64-rocm.tgz
+filter-repo.py

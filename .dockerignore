@@ -1,0 +1,31 @@
+.git/
+sample_videos/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.gitignore
+.env
+.env.local
+input/
+output/
+pipeline_logs.json
+*.log
+.DS_Store
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+Dockerfile
+docker-compose.yml
+.docker/
+!.dockerignore
+README.md
+*.md
+# Large vendored artifacts are mounted via separate build contexts, not copied.
+ollama-linux-amd64.tar.zst
+ggml-*.bin
+# PDF guide is not needed at runtime.
+Participant Guide_ AMD Developer Hackathon (ACT II).pdf
