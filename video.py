@@ -1,9 +1,19 @@
 import csv
+import io
 import os
 from typing import Any
 
 import cv2
 import numpy as np
+from PIL import Image
+
+
+# Scene image size targets. These are applied after scene detection so the
+# saved preview files stay small and cheap to send to a local VLM, while still
+# preserving enough detail for a human to review the frames.
+MAX_SCENE_IMAGE_SIZE_BYTES = int(os.getenv("MAX_SCENE_IMAGE_SIZE_BYTES", "512000"))  # 500 KB
+MAX_SCENE_IMAGE_LONG_EDGE = int(os.getenv("MAX_SCENE_IMAGE_LONG_EDGE", "1024"))
+SCENE_IMAGE_JPEG_QUALITY = int(os.getenv("SCENE_IMAGE_JPEG_QUALITY", "85"))
 
 
 class Video:
@@ -88,16 +98,67 @@ def read_scene_list(csv_path: str) -> list[dict]:
         return [row for row in reader]
 
 
+def compress_image_if_needed(
+    path: str,
+    max_size_bytes: int = MAX_SCENE_IMAGE_SIZE_BYTES,
+    max_long_edge: int = MAX_SCENE_IMAGE_LONG_EDGE,
+    initial_quality: int = SCENE_IMAGE_JPEG_QUALITY,
+) -> bool:
+    """Compress an image in place if it exceeds ``max_size_bytes``.
+
+    The image is first resized so its longest edge is at most ``max_long_edge``
+    pixels, then saved as a JPEG. If the resulting file is still too large, the
+    JPEG quality is reduced in 10-point steps down to 40. As a last resort the
+    image is progressively halved in size until it fits.
+
+    Returns True if the file was compressed, False if it was already under the
+    limit.
+    """
+    if not os.path.exists(path) or os.path.getsize(path) <= max_size_bytes:
+        return False
+
+    img = Image.open(path)
+    img = img.convert("RGB")
+
+    width, height = img.size
+    if max(width, height) > max_long_edge:
+        ratio = max_long_edge / max(width, height)
+        img = img.resize((int(width * ratio), int(height * ratio)), Image.LANCZOS)
+
+    buffer = io.BytesIO()
+    quality = initial_quality
+    img.save(buffer, format="JPEG", quality=quality, optimize=True)
+
+    while quality > 40 and buffer.tell() > max_size_bytes:
+        buffer.seek(0)
+        buffer.truncate()
+        quality -= 10
+        img.save(buffer, format="JPEG", quality=quality, optimize=True)
+
+    # If quality reduction alone was not enough, downsample further.
+    while max(img.size) > 256 and buffer.tell() > max_size_bytes:
+        width, height = img.size
+        img = img.resize((width // 2, height // 2), Image.LANCZOS)
+        buffer.seek(0)
+        buffer.truncate()
+        img.save(buffer, format="JPEG", quality=quality, optimize=True)
+
+    with open(path, "wb") as f:
+        f.write(buffer.getvalue())
+    return True
+
+
 def rename_final_scene_images(
     image_filenames: dict[Any, list[str]],
     original_scene_list: list,
     final_scene_list: list,
     output_dir: str,
-):
+) -> list[str]:
     """Keep images for scenes that survived cleanup and rename them to match final numbering.
 
-    Images for removed scenes are deleted.
+    Images for removed scenes are deleted. Returns the list of final image paths.
     """
+    final_paths: list[str] = []
     # Map start frame to the original scene images.
     start_to_paths: dict[int, list[str]] = {}
     for key, paths in image_filenames.items():
@@ -125,9 +186,12 @@ def rename_final_scene_images(
             new_path = os.path.join(output_dir, new_base)
             if path != new_path:
                 os.rename(path, new_path)
+            final_paths.append(new_path)
 
     # Delete images belonging to scenes that were removed.
     for paths in image_filenames.values():
         for path in paths:
             if path not in used and os.path.exists(path):
                 os.remove(path)
+
+    return final_paths

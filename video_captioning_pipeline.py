@@ -14,6 +14,8 @@ from video import (
     merge_scenes,
     consolidate_short_scenes,
     rename_final_scene_images,
+    compress_image_if_needed,
+    MAX_SCENE_IMAGE_SIZE_BYTES,
 )
 
 
@@ -195,10 +197,23 @@ def process_video(video_path, video_output_dir):
     # images that belonged to removed scenes. We do not re-save images here
     # because re-saving merged scenes can pick up the black frames we just
     # removed, putting black images back into the output directory.
-    rename_final_scene_images(image_filenames, original_scene_list, scene_list, video_output_dir)
+    final_image_paths = rename_final_scene_images(image_filenames, original_scene_list, scene_list, video_output_dir)
+
+    # Post-process: compress any oversized scene images so they stay cheap to
+    # send to a local VLM and do not waste disk space.
+    compressed_count = 0
+    for path in final_image_paths:
+        if compress_image_if_needed(path):
+            compressed_count += 1
+    if compressed_count:
+        print(
+            f"Compressed {compressed_count} oversized scene image(s) to under "
+            f"{MAX_SCENE_IMAGE_SIZE_BYTES / 1024:.0f} KB"
+        )
 
     return {
         "original_scene_count": original_count,
         "final_scene_count": final_count,
         "removed_black_scenes": removed_black_count,
+        "compressed_images": compressed_count,
     }
