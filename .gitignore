@@ -17,3 +17,5 @@ ollama-linux-amd64.tar.zst
 vendor
 ollama-linux-amd64-rocm.tgz
 filter-repo.py
+ggml-base.bin
+sample_videos
