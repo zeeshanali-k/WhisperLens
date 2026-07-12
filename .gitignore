@@ -16,3 +16,4 @@ Participant Guide_ AMD Developer Hackathon (ACT II).pdf
 ollama-linux-amd64.tar.zst
 vendor
 ollama-linux-amd64-rocm.tgz
+filter-repo.py

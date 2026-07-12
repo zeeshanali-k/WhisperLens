@@ -56,7 +56,6 @@ def load_vids():
         return [Video(f"sample_videos/{f}", f"Video {i+1}") for i, f in enumerate(all_files)]
     return []
 
-
 def load_videos_and_start():
     """Legacy entry point: process every video in sample_videos/."""
     logger = PipelineLogger()
