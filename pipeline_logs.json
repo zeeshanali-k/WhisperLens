@@ -1,20 +1,20 @@
 {
-  "pipeline_start": "2026-07-12T07:56:51.453435+00:00",
-  "pipeline_end": "2026-07-12T07:57:22.719367+00:00",
-  "pipeline_total_seconds": 31.265932,
+  "pipeline_start": "2026-07-13T15:37:17.297446+00:00",
+  "pipeline_end": "2026-07-13T15:41:12.066896+00:00",
+  "pipeline_total_seconds": 234.76945,
   "videos": [
     {
       "video_path": "sample_videos/clip1.mp4",
       "title": "Task v1",
-      "start_time": "2026-07-12T07:56:51.454107+00:00",
-      "end_time": "2026-07-12T07:56:53.869514+00:00",
-      "total_seconds": 2.415407,
+      "start_time": "2026-07-13T15:37:17.298037+00:00",
+      "end_time": "2026-07-13T15:37:19.626709+00:00",
+      "total_seconds": 2.328672,
       "actions": [
         {
           "name": "extract_audio",
-          "start_time": "2026-07-12T07:56:51.454112+00:00",
-          "end_time": "2026-07-12T07:56:51.554461+00:00",
-          "total_seconds": 0.100349,
+          "start_time": "2026-07-13T15:37:17.298041+00:00",
+          "end_time": "2026-07-13T15:37:17.410282+00:00",
+          "total_seconds": 0.112241,
           "details": {
             "audio_output_path": "sample_videos/clip1.ogg",
             "success": true,
@@ -23,9 +23,9 @@
         },
         {
           "name": "process_video",
-          "start_time": "2026-07-12T07:56:51.554754+00:00",
-          "end_time": "2026-07-12T07:56:53.868070+00:00",
-          "total_seconds": 2.313316,
+          "start_time": "2026-07-13T15:37:17.410587+00:00",
+          "end_time": "2026-07-13T15:37:19.625582+00:00",
+          "total_seconds": 2.214995,
           "details": {
             "video_output_dir": "sample_videos/clip1_scenes",
             "success": true,
@@ -37,9 +37,9 @@
         },
         {
           "name": "read_scene_list",
-          "start_time": "2026-07-12T07:56:53.868468+00:00",
-          "end_time": "2026-07-12T07:56:53.868575+00:00",
-          "total_seconds": 0.000107,
+          "start_time": "2026-07-13T15:37:19.625862+00:00",
+          "end_time": "2026-07-13T15:37:19.625959+00:00",
+          "total_seconds": 9.7e-05,
           "details": {
             "csv_path": "sample_videos/clip1_scenes/scenes_list.csv",
             "num_scenes": 1
@@ -47,9 +47,9 @@
         },
         {
           "name": "build_scenes_data_no_audio",
-          "start_time": "2026-07-12T07:56:53.868674+00:00",
-          "end_time": "2026-07-12T07:56:53.869435+00:00",
-          "total_seconds": 0.000761,
+          "start_time": "2026-07-13T15:37:19.626084+00:00",
+          "end_time": "2026-07-13T15:37:19.626613+00:00",
+          "total_seconds": 0.000529,
           "details": {
             "success": true,
             "json_path": "sample_videos/clip1_scenes/scenes_data.json"
@@ -60,15 +60,15 @@
     {
       "video_path": "sample_videos/clip2.mp4",
       "title": "Task v2",
-      "start_time": "2026-07-12T07:56:53.869649+00:00",
-      "end_time": "2026-07-12T07:56:55.312014+00:00",
-      "total_seconds": 1.442365,
+      "start_time": "2026-07-13T15:37:19.626863+00:00",
+      "end_time": "2026-07-13T15:37:21.047116+00:00",
+      "total_seconds": 1.420253,
       "actions": [
         {
           "name": "extract_audio",
-          "start_time": "2026-07-12T07:56:53.869654+00:00",
-          "end_time": "2026-07-12T07:56:53.974229+00:00",
-          "total_seconds": 0.104575,
+          "start_time": "2026-07-13T15:37:19.626868+00:00",
+          "end_time": "2026-07-13T15:37:19.716134+00:00",
+          "total_seconds": 0.089266,
           "details": {
             "audio_output_path": "sample_videos/clip2.ogg",
             "success": true,
@@ -77,9 +77,9 @@
         },
         {
           "name": "process_video",
-          "start_time": "2026-07-12T07:56:53.974579+00:00",
-          "end_time": "2026-07-12T07:56:55.310914+00:00",
-          "total_seconds": 1.336335,
+          "start_time": "2026-07-13T15:37:19.716548+00:00",
+          "end_time": "2026-07-13T15:37:21.045738+00:00",
+          "total_seconds": 1.32919,
           "details": {
             "video_output_dir": "sample_videos/clip2_scenes",
             "success": true,
@@ -91,9 +91,9 @@
         },
         {
           "name": "read_scene_list",
-          "start_time": "2026-07-12T07:56:55.311228+00:00",
-          "end_time": "2026-07-12T07:56:55.311336+00:00",
-          "total_seconds": 0.000108,
+          "start_time": "2026-07-13T15:37:21.046119+00:00",
+          "end_time": "2026-07-13T15:37:21.046231+00:00",
+          "total_seconds": 0.000112,
           "details": {
             "csv_path": "sample_videos/clip2_scenes/scenes_list.csv",
             "num_scenes": 1
@@ -101,9 +101,9 @@
         },
         {
           "name": "build_scenes_data_no_audio",
-          "start_time": "2026-07-12T07:56:55.311476+00:00",
-          "end_time": "2026-07-12T07:56:55.311894+00:00",
-          "total_seconds": 0.000418,
+          "start_time": "2026-07-13T15:37:21.046406+00:00",
+          "end_time": "2026-07-13T15:37:21.046972+00:00",
+          "total_seconds": 0.000566,
           "details": {
             "success": true,
             "json_path": "sample_videos/clip2_scenes/scenes_data.json"
@@ -112,72 +112,17 @@
       ]
     },
     {
-      "video_path": "sample_videos/dune3.mp4",
-      "title": "Task v3",
-      "start_time": "2026-07-12T07:56:55.312172+00:00",
-      "end_time": "2026-07-12T07:57:21.692994+00:00",
-      "total_seconds": 26.380822,
-      "actions": [
-        {
-          "name": "extract_audio",
-          "start_time": "2026-07-12T07:56:55.312175+00:00",
-          "end_time": "2026-07-12T07:56:58.869837+00:00",
-          "total_seconds": 3.557662,
-          "details": {
-            "audio_output_path": "sample_videos/dune3.ogg",
-            "success": true,
-            "audio_path": "sample_videos/dune3.ogg"
-          }
-        },
-        {
-          "name": "process_video",
-          "start_time": "2026-07-12T07:56:58.870486+00:00",
-          "end_time": "2026-07-12T07:57:02.419297+00:00",
-          "total_seconds": 3.548811,
-          "details": {
-            "video_output_dir": "sample_videos/dune3_scenes",
-            "success": true,
-            "original_scene_count": 52,
-            "final_scene_count": 39,
-            "removed_black_scenes": 10,
-            "compressed_images": 0
-          }
-        },
-        {
-          "name": "read_scene_list",
-          "start_time": "2026-07-12T07:57:02.419585+00:00",
-          "end_time": "2026-07-12T07:57:02.419730+00:00",
-          "total_seconds": 0.000145,
-          "details": {
-            "csv_path": "sample_videos/dune3_scenes/scenes_list.csv",
-            "num_scenes": 39
-          }
-        },
-        {
-          "name": "clip_audio_for_scenes",
-          "start_time": "2026-07-12T07:57:02.420145+00:00",
-          "end_time": "2026-07-12T07:57:21.692122+00:00",
-          "total_seconds": 19.271977,
-          "details": {
-            "audio_dir": "sample_videos/dune3_scenes/clipped_audio",
-            "success": true,
-            "json_path": "sample_videos/dune3_scenes/scenes_data.json"
-          }
-        }
-      ]
-    },
-    {
       "video_path": "sample_videos/clip3.mp4",
-      "title": "Task v4",
-      "start_time": "2026-07-12T07:57:21.693254+00:00",
-      "end_time": "2026-07-12T07:57:22.719121+00:00",
-      "total_seconds": 1.025867,
+      "title": "Task v3",
+      "start_time": "2026-07-13T15:37:21.047268+00:00",
+      "end_time": "2026-07-13T15:37:22.058739+00:00",
+      "total_seconds": 1.011471,
       "actions": [
         {
           "name": "extract_audio",
-          "start_time": "2026-07-12T07:57:21.693264+00:00",
-          "end_time": "2026-07-12T07:57:21.800395+00:00",
-          "total_seconds": 0.107131,
+          "start_time": "2026-07-13T15:37:21.047272+00:00",
+          "end_time": "2026-07-13T15:37:21.159306+00:00",
+          "total_seconds": 0.112034,
           "details": {
             "audio_output_path": "sample_videos/clip3.ogg",
             "success": true,
@@ -186,9 +131,9 @@
         },
         {
           "name": "process_video",
-          "start_time": "2026-07-12T07:57:21.800865+00:00",
-          "end_time": "2026-07-12T07:57:22.718051+00:00",
-          "total_seconds": 0.917186,
+          "start_time": "2026-07-13T15:37:21.159780+00:00",
+          "end_time": "2026-07-13T15:37:22.057813+00:00",
+          "total_seconds": 0.898033,
           "details": {
             "video_output_dir": "sample_videos/clip3_scenes",
             "success": true,
@@ -200,9 +145,9 @@
         },
         {
           "name": "read_scene_list",
-          "start_time": "2026-07-12T07:57:22.718344+00:00",
-          "end_time": "2026-07-12T07:57:22.718433+00:00",
-          "total_seconds": 8.9e-05,
+          "start_time": "2026-07-13T15:37:22.058049+00:00",
+          "end_time": "2026-07-13T15:37:22.058119+00:00",
+          "total_seconds": 7e-05,
           "details": {
             "csv_path": "sample_videos/clip3_scenes/scenes_list.csv",
             "num_scenes": 1
@@ -210,12 +155,562 @@
         },
         {
           "name": "build_scenes_data_no_audio",
-          "start_time": "2026-07-12T07:57:22.718631+00:00",
-          "end_time": "2026-07-12T07:57:22.718949+00:00",
-          "total_seconds": 0.000318,
+          "start_time": "2026-07-13T15:37:22.058278+00:00",
+          "end_time": "2026-07-13T15:37:22.058614+00:00",
+          "total_seconds": 0.000336,
           "details": {
             "success": true,
             "json_path": "sample_videos/clip3_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/dune3.mp4",
+      "title": "Task v4",
+      "start_time": "2026-07-13T15:37:22.058925+00:00",
+      "end_time": "2026-07-13T15:37:47.432795+00:00",
+      "total_seconds": 25.37387,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:37:22.058928+00:00",
+          "end_time": "2026-07-13T15:37:25.584299+00:00",
+          "total_seconds": 3.525371,
+          "details": {
+            "audio_output_path": "sample_videos/dune3.ogg",
+            "success": true,
+            "audio_path": "sample_videos/dune3.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:37:25.584742+00:00",
+          "end_time": "2026-07-13T15:37:29.178556+00:00",
+          "total_seconds": 3.593814,
+          "details": {
+            "video_output_dir": "sample_videos/dune3_scenes",
+            "success": true,
+            "original_scene_count": 52,
+            "final_scene_count": 39,
+            "removed_black_scenes": 10,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:37:29.178919+00:00",
+          "end_time": "2026-07-13T15:37:29.179053+00:00",
+          "total_seconds": 0.000134,
+          "details": {
+            "csv_path": "sample_videos/dune3_scenes/scenes_list.csv",
+            "num_scenes": 39
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:37:29.179563+00:00",
+          "end_time": "2026-07-13T15:37:47.432414+00:00",
+          "total_seconds": 18.252851,
+          "details": {
+            "audio_dir": "sample_videos/dune3_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/dune3_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/test_sound.mp4",
+      "title": "Task v5",
+      "start_time": "2026-07-13T15:37:47.433075+00:00",
+      "end_time": "2026-07-13T15:38:08.221189+00:00",
+      "total_seconds": 20.788114,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:37:47.433083+00:00",
+          "end_time": "2026-07-13T15:37:51.163644+00:00",
+          "total_seconds": 3.730561,
+          "details": {
+            "audio_output_path": "sample_videos/test_sound.ogg",
+            "success": true,
+            "audio_path": "sample_videos/test_sound.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:37:51.164135+00:00",
+          "end_time": "2026-07-13T15:37:53.813676+00:00",
+          "total_seconds": 2.649541,
+          "details": {
+            "video_output_dir": "sample_videos/test_sound_scenes",
+            "success": true,
+            "original_scene_count": 38,
+            "final_scene_count": 30,
+            "removed_black_scenes": 0,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:37:53.814023+00:00",
+          "end_time": "2026-07-13T15:37:53.814127+00:00",
+          "total_seconds": 0.000104,
+          "details": {
+            "csv_path": "sample_videos/test_sound_scenes/scenes_list.csv",
+            "num_scenes": 30
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:37:53.814599+00:00",
+          "end_time": "2026-07-13T15:38:08.220671+00:00",
+          "total_seconds": 14.406072,
+          "details": {
+            "audio_dir": "sample_videos/test_sound_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/test_sound_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/test_sound_copy1.mp4",
+      "title": "Task v6",
+      "start_time": "2026-07-13T15:38:08.221530+00:00",
+      "end_time": "2026-07-13T15:38:29.433018+00:00",
+      "total_seconds": 21.211488,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:38:08.221537+00:00",
+          "end_time": "2026-07-13T15:38:12.324514+00:00",
+          "total_seconds": 4.102977,
+          "details": {
+            "audio_output_path": "sample_videos/test_sound_copy1.ogg",
+            "success": true,
+            "audio_path": "sample_videos/test_sound_copy1.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:38:12.325094+00:00",
+          "end_time": "2026-07-13T15:38:15.298708+00:00",
+          "total_seconds": 2.973614,
+          "details": {
+            "video_output_dir": "sample_videos/test_sound_copy1_scenes",
+            "success": true,
+            "original_scene_count": 38,
+            "final_scene_count": 30,
+            "removed_black_scenes": 0,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:38:15.299110+00:00",
+          "end_time": "2026-07-13T15:38:15.299265+00:00",
+          "total_seconds": 0.000155,
+          "details": {
+            "csv_path": "sample_videos/test_sound_copy1_scenes/scenes_list.csv",
+            "num_scenes": 30
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:38:15.299895+00:00",
+          "end_time": "2026-07-13T15:38:29.432471+00:00",
+          "total_seconds": 14.132576,
+          "details": {
+            "audio_dir": "sample_videos/test_sound_copy1_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/test_sound_copy1_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/dune3_copy1.mp4",
+      "title": "Task v7",
+      "start_time": "2026-07-13T15:38:29.433555+00:00",
+      "end_time": "2026-07-13T15:38:56.022704+00:00",
+      "total_seconds": 26.589149,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:38:29.433564+00:00",
+          "end_time": "2026-07-13T15:38:33.038688+00:00",
+          "total_seconds": 3.605124,
+          "details": {
+            "audio_output_path": "sample_videos/dune3_copy1.ogg",
+            "success": true,
+            "audio_path": "sample_videos/dune3_copy1.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:38:33.039422+00:00",
+          "end_time": "2026-07-13T15:38:37.530635+00:00",
+          "total_seconds": 4.491213,
+          "details": {
+            "video_output_dir": "sample_videos/dune3_copy1_scenes",
+            "success": true,
+            "original_scene_count": 52,
+            "final_scene_count": 39,
+            "removed_black_scenes": 10,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:38:37.531221+00:00",
+          "end_time": "2026-07-13T15:38:37.531361+00:00",
+          "total_seconds": 0.00014,
+          "details": {
+            "csv_path": "sample_videos/dune3_copy1_scenes/scenes_list.csv",
+            "num_scenes": 39
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:38:37.532044+00:00",
+          "end_time": "2026-07-13T15:38:56.022150+00:00",
+          "total_seconds": 18.490106,
+          "details": {
+            "audio_dir": "sample_videos/dune3_copy1_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/dune3_copy1_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/test_sound_copy2.mp4",
+      "title": "Task v8",
+      "start_time": "2026-07-13T15:38:56.023096+00:00",
+      "end_time": "2026-07-13T15:39:16.126429+00:00",
+      "total_seconds": 20.103333,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:38:56.023103+00:00",
+          "end_time": "2026-07-13T15:38:59.732942+00:00",
+          "total_seconds": 3.709839,
+          "details": {
+            "audio_output_path": "sample_videos/test_sound_copy2.ogg",
+            "success": true,
+            "audio_path": "sample_videos/test_sound_copy2.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:38:59.733527+00:00",
+          "end_time": "2026-07-13T15:39:02.267113+00:00",
+          "total_seconds": 2.533586,
+          "details": {
+            "video_output_dir": "sample_videos/test_sound_copy2_scenes",
+            "success": true,
+            "original_scene_count": 38,
+            "final_scene_count": 30,
+            "removed_black_scenes": 0,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:39:02.267644+00:00",
+          "end_time": "2026-07-13T15:39:02.267770+00:00",
+          "total_seconds": 0.000126,
+          "details": {
+            "csv_path": "sample_videos/test_sound_copy2_scenes/scenes_list.csv",
+            "num_scenes": 30
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:39:02.268356+00:00",
+          "end_time": "2026-07-13T15:39:16.123389+00:00",
+          "total_seconds": 13.855033,
+          "details": {
+            "audio_dir": "sample_videos/test_sound_copy2_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/test_sound_copy2_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/dune3_copy2.mp4",
+      "title": "Task v9",
+      "start_time": "2026-07-13T15:39:16.127138+00:00",
+      "end_time": "2026-07-13T15:39:41.447497+00:00",
+      "total_seconds": 25.320359,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:39:16.127145+00:00",
+          "end_time": "2026-07-13T15:39:19.654742+00:00",
+          "total_seconds": 3.527597,
+          "details": {
+            "audio_output_path": "sample_videos/dune3_copy2.ogg",
+            "success": true,
+            "audio_path": "sample_videos/dune3_copy2.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:39:19.655340+00:00",
+          "end_time": "2026-07-13T15:39:23.216669+00:00",
+          "total_seconds": 3.561329,
+          "details": {
+            "video_output_dir": "sample_videos/dune3_copy2_scenes",
+            "success": true,
+            "original_scene_count": 52,
+            "final_scene_count": 39,
+            "removed_black_scenes": 10,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:39:23.217752+00:00",
+          "end_time": "2026-07-13T15:39:23.217888+00:00",
+          "total_seconds": 0.000136,
+          "details": {
+            "csv_path": "sample_videos/dune3_copy2_scenes/scenes_list.csv",
+            "num_scenes": 39
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:39:23.234645+00:00",
+          "end_time": "2026-07-13T15:39:41.446849+00:00",
+          "total_seconds": 18.212204,
+          "details": {
+            "audio_dir": "sample_videos/dune3_copy2_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/dune3_copy2_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/test_sound_copy3.mp4",
+      "title": "Task v10",
+      "start_time": "2026-07-13T15:39:41.447941+00:00",
+      "end_time": "2026-07-13T15:40:01.549123+00:00",
+      "total_seconds": 20.101182,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:39:41.447949+00:00",
+          "end_time": "2026-07-13T15:39:45.154947+00:00",
+          "total_seconds": 3.706998,
+          "details": {
+            "audio_output_path": "sample_videos/test_sound_copy3.ogg",
+            "success": true,
+            "audio_path": "sample_videos/test_sound_copy3.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:39:45.155621+00:00",
+          "end_time": "2026-07-13T15:39:47.730782+00:00",
+          "total_seconds": 2.575161,
+          "details": {
+            "video_output_dir": "sample_videos/test_sound_copy3_scenes",
+            "success": true,
+            "original_scene_count": 38,
+            "final_scene_count": 30,
+            "removed_black_scenes": 0,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:39:47.731303+00:00",
+          "end_time": "2026-07-13T15:39:47.731434+00:00",
+          "total_seconds": 0.000131,
+          "details": {
+            "csv_path": "sample_videos/test_sound_copy3_scenes/scenes_list.csv",
+            "num_scenes": 30
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:39:47.732119+00:00",
+          "end_time": "2026-07-13T15:40:01.548412+00:00",
+          "total_seconds": 13.816293,
+          "details": {
+            "audio_dir": "sample_videos/test_sound_copy3_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/test_sound_copy3_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/dune3_copy3.mp4",
+      "title": "Task v11",
+      "start_time": "2026-07-13T15:40:01.549656+00:00",
+      "end_time": "2026-07-13T15:40:26.727310+00:00",
+      "total_seconds": 25.177654,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:40:01.549671+00:00",
+          "end_time": "2026-07-13T15:40:05.083555+00:00",
+          "total_seconds": 3.533884,
+          "details": {
+            "audio_output_path": "sample_videos/dune3_copy3.ogg",
+            "success": true,
+            "audio_path": "sample_videos/dune3_copy3.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:40:05.084233+00:00",
+          "end_time": "2026-07-13T15:40:08.665367+00:00",
+          "total_seconds": 3.581134,
+          "details": {
+            "video_output_dir": "sample_videos/dune3_copy3_scenes",
+            "success": true,
+            "original_scene_count": 52,
+            "final_scene_count": 39,
+            "removed_black_scenes": 10,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:40:08.665939+00:00",
+          "end_time": "2026-07-13T15:40:08.666094+00:00",
+          "total_seconds": 0.000155,
+          "details": {
+            "csv_path": "sample_videos/dune3_copy3_scenes/scenes_list.csv",
+            "num_scenes": 39
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:40:08.666870+00:00",
+          "end_time": "2026-07-13T15:40:26.726561+00:00",
+          "total_seconds": 18.059691,
+          "details": {
+            "audio_dir": "sample_videos/dune3_copy3_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/dune3_copy3_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/test_sound_copy4.mp4",
+      "title": "Task v12",
+      "start_time": "2026-07-13T15:40:26.727849+00:00",
+      "end_time": "2026-07-13T15:40:46.863778+00:00",
+      "total_seconds": 20.135929,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:40:26.727858+00:00",
+          "end_time": "2026-07-13T15:40:30.461912+00:00",
+          "total_seconds": 3.734054,
+          "details": {
+            "audio_output_path": "sample_videos/test_sound_copy4.ogg",
+            "success": true,
+            "audio_path": "sample_videos/test_sound_copy4.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:40:30.462745+00:00",
+          "end_time": "2026-07-13T15:40:33.054838+00:00",
+          "total_seconds": 2.592093,
+          "details": {
+            "video_output_dir": "sample_videos/test_sound_copy4_scenes",
+            "success": true,
+            "original_scene_count": 38,
+            "final_scene_count": 30,
+            "removed_black_scenes": 0,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:40:33.055550+00:00",
+          "end_time": "2026-07-13T15:40:33.055705+00:00",
+          "total_seconds": 0.000155,
+          "details": {
+            "csv_path": "sample_videos/test_sound_copy4_scenes/scenes_list.csv",
+            "num_scenes": 30
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:40:33.056431+00:00",
+          "end_time": "2026-07-13T15:40:46.863079+00:00",
+          "total_seconds": 13.806648,
+          "details": {
+            "audio_dir": "sample_videos/test_sound_copy4_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/test_sound_copy4_scenes/scenes_data.json"
+          }
+        }
+      ]
+    },
+    {
+      "video_path": "sample_videos/dune3_copy4.mp4",
+      "title": "Task v13",
+      "start_time": "2026-07-13T15:40:46.864310+00:00",
+      "end_time": "2026-07-13T15:41:12.066043+00:00",
+      "total_seconds": 25.201733,
+      "actions": [
+        {
+          "name": "extract_audio",
+          "start_time": "2026-07-13T15:40:46.864317+00:00",
+          "end_time": "2026-07-13T15:40:50.409965+00:00",
+          "total_seconds": 3.545648,
+          "details": {
+            "audio_output_path": "sample_videos/dune3_copy4.ogg",
+            "success": true,
+            "audio_path": "sample_videos/dune3_copy4.ogg"
+          }
+        },
+        {
+          "name": "process_video",
+          "start_time": "2026-07-13T15:40:50.410695+00:00",
+          "end_time": "2026-07-13T15:40:54.018686+00:00",
+          "total_seconds": 3.607991,
+          "details": {
+            "video_output_dir": "sample_videos/dune3_copy4_scenes",
+            "success": true,
+            "original_scene_count": 52,
+            "final_scene_count": 39,
+            "removed_black_scenes": 10,
+            "compressed_images": 0
+          }
+        },
+        {
+          "name": "read_scene_list",
+          "start_time": "2026-07-13T15:40:54.019225+00:00",
+          "end_time": "2026-07-13T15:40:54.019336+00:00",
+          "total_seconds": 0.000111,
+          "details": {
+            "csv_path": "sample_videos/dune3_copy4_scenes/scenes_list.csv",
+            "num_scenes": 39
+          }
+        },
+        {
+          "name": "clip_audio_for_scenes",
+          "start_time": "2026-07-13T15:40:54.020017+00:00",
+          "end_time": "2026-07-13T15:41:12.065273+00:00",
+          "total_seconds": 18.045256,
+          "details": {
+            "audio_dir": "sample_videos/dune3_copy4_scenes/clipped_audio",
+            "success": true,
+            "json_path": "sample_videos/dune3_copy4_scenes/scenes_data.json"
           }
         }
       ]

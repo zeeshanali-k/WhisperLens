@@ -95,8 +95,9 @@ def caption_video_one_shot(
     scenes_data_path: str | Path,
     styles: list[str],
     client: BaseVLMClient | None = None,
-    keyframe_count: int = 3,
+    keyframe_count: int = 2,
     keyframe_interval_seconds: float = 30.0,
+    max_keyframes: int = 8,
     max_image_size: int = 512,
     max_retries: int = 2,
 ) -> dict[str, str]:
@@ -109,6 +110,7 @@ def caption_video_one_shot(
         client: VLM client to use. If None, one is created from environment variables.
         keyframe_count: Number of keyframes per ``keyframe_interval_seconds``.
         keyframe_interval_seconds: Duration window used to scale keyframe_count.
+        max_keyframes: Hard upper bound on frames sent to the VLM per video.
         max_image_size: Longest edge in pixels for images sent to the VLM.
         max_retries: Number of retries if the response is empty/unparseable.
 
@@ -136,6 +138,15 @@ def caption_video_one_shot(
         count=keyframe_count,
         interval_seconds=keyframe_interval_seconds,
     )
+
+    # Cap the number of frames sent to the VLM to avoid OOM on large models.
+    if len(keyframe_paths) > max_keyframes:
+        print(
+            f"Sampling {max_keyframes} keyframe(s) from {len(keyframe_paths)} "
+            f"extracted for {video_path.name}."
+        )
+        keyframe_paths = _sample_evenly(keyframe_paths, max_keyframes)
+
     print(f"Extracted {len(keyframe_paths)} keyframe(s) from {video_path.name}.")
 
     encoded_images: list[str] = []
@@ -170,3 +181,15 @@ def caption_video_one_shot(
 
     print("All one-shot caption retries exhausted; returning placeholders.")
     return {style: "[Caption generation failed for this style.]" for style in styles}
+
+
+def _sample_evenly(items: list[str], target_count: int) -> list[str]:
+    """Return ``target_count`` evenly spaced items from ``items``."""
+    if target_count >= len(items):
+        return items
+    if target_count <= 0:
+        return []
+    if target_count == 1:
+        return [items[len(items) // 2]]
+    step = (len(items) - 1) / (target_count - 1)
+    return [items[round(step * i)] for i in range(target_count)]

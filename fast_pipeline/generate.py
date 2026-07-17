@@ -12,16 +12,29 @@ from vlm_integration import BaseVLMClient, create_vlm_client
 from .one_shot import caption_video_one_shot
 
 
-VLM_KEYFRAME_COUNT = max(1, int(os.getenv("VLM_KEYFRAME_COUNT", "3")))
+VLM_KEYFRAME_COUNT = max(1, int(os.getenv("VLM_KEYFRAME_COUNT", "2")))
 VLM_KEYFRAME_INTERVAL_SECONDS = max(1.0, float(os.getenv("VLM_KEYFRAME_INTERVAL_SECONDS", "30")))
+VLM_MAX_KEYFRAMES = max(1, int(os.getenv("VLM_MAX_KEYFRAMES", "8")))
+
+
+SAMPLE_VIDEOS_DIR = Path("sample_videos")
 
 
 def _video_filename_to_paths(video_url: str) -> tuple[Path, Path]:
-    """Map a task video URL to the expected video path and scenes_data.json path."""
+    """Map a task video URL to the expected video path and scenes_data.json path.
+
+    Remote URLs are assumed to have been downloaded into ``sample_videos/`` by
+    ``main.py``; local paths are used as-is.
+    """
     filename = os.path.basename(video_url)
     name = Path(filename).stem
-    video_path = Path(video_url)
-    scenes_data_path = Path("sample_videos") / f"{name}_scenes" / "scenes_data.json"
+
+    if video_url.startswith("http"):
+        video_path = SAMPLE_VIDEOS_DIR / filename
+    else:
+        video_path = Path(video_url)
+
+    scenes_data_path = SAMPLE_VIDEOS_DIR / f"{name}_scenes" / "scenes_data.json"
     return video_path, scenes_data_path
 
 
@@ -31,6 +44,7 @@ def generate_results_one_shot(
     client: BaseVLMClient | None = None,
     keyframe_count: int = VLM_KEYFRAME_COUNT,
     keyframe_interval_seconds: float = VLM_KEYFRAME_INTERVAL_SECONDS,
+    max_keyframes: int = VLM_MAX_KEYFRAMES,
     max_image_size: int | None = None,
 ) -> list[dict[str, Any]]:
     """Read tasks, run one-shot VLM captioning, and write the results file.
@@ -41,6 +55,7 @@ def generate_results_one_shot(
         client: VLM client to use. If None, one is created from environment variables.
         keyframe_count: Number of keyframes per ``keyframe_interval_seconds``.
         keyframe_interval_seconds: Duration window used to scale keyframe_count.
+        max_keyframes: Hard upper bound on frames sent to the VLM per video.
         max_image_size: Longest edge in pixels for images sent to the VLM.
             Defaults to the ``VLM_MAX_IMAGE_SIZE`` environment variable or 512.
 
@@ -85,6 +100,7 @@ def generate_results_one_shot(
             client=client,
             keyframe_count=keyframe_count,
             keyframe_interval_seconds=keyframe_interval_seconds,
+            max_keyframes=max_keyframes,
             max_image_size=max_image_size,
         )
         results.append({"task_id": task_id, "captions": captions})
