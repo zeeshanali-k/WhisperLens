@@ -44,7 +44,7 @@ FIREWORKS_BASE_URL = os.getenv(
 )
 FIREWORKS_API_KEY = os.getenv("FIREWORKS_API_KEY", "")
 FIREWORKS_MODEL = os.getenv(
-    "FIREWORKS_MODEL", "accounts/fireworks/models/gemma3-4b-it"
+    "FIREWORKS_MODEL", "accounts/fireworks/models/minimax-m3"
 )
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")

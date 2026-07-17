@@ -5,10 +5,14 @@ from pathlib import Path
 
 import video_captioning_pipeline as vcp
 from vlm_integration import generate_results
+from fast_pipeline import generate_results_one_shot
 
 TASKS_PATH = Path(os.getenv("TASKS_PATH", "input/tasks.json"))
 RESULTS_PATH = Path(os.getenv("RESULTS_PATH", "output/results.json"))
 SAMPLE_VIDEOS_DIR = Path("sample_videos")
+
+# Captioning strategy: "one_shot" (fast, default) or "scene_by_scene" (legacy).
+CAPTION_STRATEGY = os.getenv("CAPTION_STRATEGY", "one_shot").lower()
 
 
 def ensure_tasks_json():
@@ -70,4 +74,10 @@ if __name__ == "__main__":
     ensure_tasks_json()
     download_task_videos()
     vcp.load_videos_from_tasks_and_start(tasks_path=TASKS_PATH)
-    generate_results(tasks_path=TASKS_PATH, output_path=RESULTS_PATH)
+
+    if CAPTION_STRATEGY == "scene_by_scene":
+        print("Using legacy scene-by-scene captioning strategy...")
+        generate_results(tasks_path=TASKS_PATH, output_path=RESULTS_PATH)
+    else:
+        print("Using one-shot keyframe captioning strategy (default)...")
+        generate_results_one_shot(tasks_path=TASKS_PATH, output_path=RESULTS_PATH)

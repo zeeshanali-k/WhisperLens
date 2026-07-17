@@ -3,34 +3,30 @@
 # -----------------------------------------------------------------------------
 # Docker image for the AMD Hackathon Track 2: Video Captioning Agent.
 #
-# Default build uses whisper.cpp (via pywhispercpp) for ASR, so no GPU-specific
-# PyTorch wheel is required for speech recognition. If you still need PyTorch
-# for other reasons, install it separately.
+# VLM backend is Fireworks AI (hosted API) — no local VLM weights are baked
+# into the image. ASR uses whisper.cpp (via pywhispercpp), so no GPU-specific
+# PyTorch wheel is required for speech recognition.
 #
-# Build (on Apple Silicon add --platform linux/amd64):
+# Build:
 #   docker buildx build \
 #     --platform linux/amd64 \
 #     --tag your-image:latest \
-#     --build-context ollama=/Volumes/Lexar/AI/Ollama \
-#     --build-context ollamabin=/path/to/ollama-linux-amd64.tar.zst \
 #     --build-context whispercpp=/path/to/ggml/models \
-#     --build-arg OLLAMA_MODEL=qwen3-vl:8b \
 #     --build-arg WHISPER_CPP_MODEL=ggml-base.bin \
 #     --push .
 #
-# Run on AMD GPU:
-#   docker run --rm --device /dev/kfd --device /dev/dri \
-#     -v $(pwd)/input:/input -v $(pwd)/output:/output your-image:latest
-#
-# Run on NVIDIA GPU:
-#   docker run --rm --gpus all \
+# Run (Fireworks API key passed at runtime, never baked into the image):
+#   docker run --rm \
+#     -e FIREWORKS_API_KEY=your_key_here \
 #     -v $(pwd)/input:/input -v $(pwd)/output:/output your-image:latest
 #
 # Run in setup-only mode (default):
-#   docker run --rm -v $(pwd)/input:/input -v $(pwd)/output:/output your-image:latest
+#   docker run --rm -e FIREWORKS_API_KEY=your_key_here \
+#     -v $(pwd)/input:/input -v $(pwd)/output:/output your-image:latest
 #
 # Run the pipeline automatically on startup (for hackathon submission):
-#   docker run --rm -e AUTO_RUN_PIPELINE=1 -v $(pwd)/input:/input -v $(pwd)/output:/output your-image:latest
+#   docker run --rm -e AUTO_RUN_PIPELINE=1 -e FIREWORKS_API_KEY=your_key_here \
+#     -v $(pwd)/input:/input -v $(pwd)/output:/output your-image:latest
 #
 # Run the pipeline manually inside an already-running container:
 #   docker exec <container_id> /app/docker/run_pipeline.sh
@@ -38,11 +34,6 @@
 
 
 FROM python:3.11-slim-bookworm
-
-# Ollama model to bake into the image. Override at build time, e.g.:
-#   --build-arg OLLAMA_MODEL=gemma4:e4b
-ARG OLLAMA_MODEL=qwen3-vl:8b
-ENV OLLAMA_MODEL=${OLLAMA_MODEL}
 
 # Whisper ASR model file. Use a smaller GGML model (e.g. ggml-tiny.bin) to shrink the image.
 ARG WHISPER_CPP_MODEL=ggml-base.bin
@@ -63,29 +54,20 @@ ENV PYTHONUNBUFFERED=1
 ENV TASKS_PATH=/input/tasks.json
 ENV RESULTS_PATH=/output/results.json
 
-# VLM backend configuration for inside the container.
-ENV VLM_PROVIDER=ollama
-ENV OLLAMA_BASE_URL=http://localhost:11434
+# VLM backend configuration. Fireworks is a hosted API, so only the base URL
+# and model id are baked in as defaults — FIREWORKS_API_KEY must be supplied
+# at `docker run` time via -e, never as a build ARG (build args land in image
+# history and are not secret).
+ENV VLM_PROVIDER=fireworks
+ENV FIREWORKS_BASE_URL=https://api.fireworks.ai/inference/v1
+ENV FIREWORKS_MODEL=accounts/fireworks/models/minimax-m3
 
-# Install zstd early so we can extract the vendored Ollama archive. It is kept
-# installed because it is tiny and useful; other build-only packages are removed
-# in the combined step below.
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends zstd && \
-    rm -rf /var/lib/apt/lists/*
+# Frame sampling / captioning defaults (override at runtime with -e as needed).
+ENV VLM_MAX_IMAGE_SIZE=512
+ENV VLM_KEYFRAME_COUNT=4
+ENV VLM_KEYFRAME_INTERVAL_SECONDS=30
 
-# Install Ollama from a vendored archive supplied via a separate build context.
-# The archive is mounted, not copied into the main build context, so it does not
-# bloat the final image layer.
-# Download the archive first on the host with:
-#   curl -L -o ollama-linux-amd64.tar.zst https://ollama.com/download/ollama-linux-amd64.tar.zst
-RUN --mount=type=bind,from=ollamabin,target=/ollamabin \
-    tar --zstd -xvf /ollamabin/ollama-linux-amd64.tar.zst -C /usr/local && \
-    rm -rf /usr/local/lib/ollama/cuda* 2>/dev/null || true && \
-    ls -la /usr/local/bin/ollama
-
-# Copy the install helpers early so they are available for vendored model installation.
-COPY docker/install_ollama_model.sh /tmp/install_ollama_model.sh
+# Copy the install helper early so it is available for whisper model installation.
 COPY docker/install_whisper_model.sh /tmp/install_whisper_model.sh
 
 WORKDIR /app
@@ -110,21 +92,14 @@ RUN apt-get update && \
     apt-get autoremove -y && \
     rm -rf /var/lib/apt/lists/*
 
-# Copy application code. Large vendored files (Ollama archive, GGML models) are
-# excluded via .dockerignore because they are mounted from separate build contexts.
+# Copy application code. The vendored GGML model directory is excluded via
+# .dockerignore because it is mounted from a separate build context.
 COPY . /app/
 
-# Vendored model directories on the host, exposed via BuildKit build contexts.
-# Usage:
-#   --build-context ollama=/path/to/Ollama
+# Vendored whisper.cpp model directory on the host, exposed via a BuildKit
+# build context. Usage:
 #   --build-context whispercpp=/path/to/ggml/models
-ARG HOST_OLLAMA_MODEL_DIR=/ollama
 ARG HOST_WHISPER_CPP_MODEL_DIR=/whispercpp
-
-# Copy only the requested Ollama model into the image.
-# The install script reads the manifest and pulls only the referenced blobs.
-RUN --mount=type=bind,from=ollama,target=/ollama \
-    chmod +x /tmp/install_ollama_model.sh && /tmp/install_ollama_model.sh "${HOST_OLLAMA_MODEL_DIR}"
 
 # Copy the requested whisper.cpp GGML model into the image from the host cache.
 RUN --mount=type=bind,from=whispercpp,target=/whispercpp \
@@ -147,6 +122,6 @@ PY
 RUN mkdir -p /input /output
 
 # Make scripts executable.
-RUN chmod +x /app/docker/entrypoint.sh /app/docker/run_pipeline.sh /app/docker/install_ollama_model.sh /app/docker/install_whisper_model.sh
+RUN chmod +x /app/docker/entrypoint.sh /app/docker/run_pipeline.sh /app/docker/install_whisper_model.sh
 
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
